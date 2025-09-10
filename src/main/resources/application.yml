@@ -1,0 +1,72 @@
+# Application Configuration - Default Profile
+spring:
+  application:
+    name: "Rivals of Aether II Companion"
+
+  jackson:
+    property-naming-strategy: LOWER_CAMEL_CASE
+    default-property-inclusion: always
+
+# Server Configuration
+server:
+  port: 8080
+
+# Application-specific Configuration
+app:
+  startgg:
+    api:
+      url: "https://api.start.gg/gql/alpha"
+      token: "${STARTGG_API_TOKEN}"
+      timeout: 30s
+      retry-attempts: 3
+    tournament:
+      per-page: 128
+
+  cache:
+    ttl: 1h
+    max-size: 500
+    record-stats: true
+
+# Logging Configuration
+logging:
+  level:
+    com.cp0.roa2companion: INFO
+    org.springframework.cache: WARN
+    root: INFO
+
+---
+# Development Profile
+spring:
+  config:
+    activate:
+      on-profile: "dev"
+    import: optional:file:.env[.properties]
+
+---
+# Test Profile
+spring:
+  config:
+    activate:
+      on-profile: "test"
+
+# Test configuration
+app:
+  startgg:
+    api:
+      token: "test-token"
+      timeout: 5s
+  cache:
+    ttl: 1m
+    max-size: 20
+
+---
+# Production Profile
+spring:
+  config:
+    activate:
+      on-profile: "prod"
+
+app:
+  cache:
+    ttl: 24h
+    max-size: 1000

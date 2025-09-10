@@ -1,0 +1,19 @@
+# ktlint configuration file
+# See https://pinterest.github.io/ktlint/latest/configuration/ for all options
+
+disabled_rules:
+  - experimental:annotation
+  - experimental:argument-list-wrapping
+  - standard:no-wildcard-imports
+
+standard:
+  indent-size: 4
+  insert-final-newline: true
+  trim-trailing-whitespace: true
+  max-line-length: 120
+
+import-ordering:
+  layout: "*,java.**,javax.**,kotlin.**,^"
+
+ij_kotlin_allow_trailing_comma: true
+ij_kotlin_allow_trailing_comma_on_call_site: true

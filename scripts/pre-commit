@@ -1,0 +1,49 @@
+#!/bin/bash
+
+# Pre-commit hook for code formatting and validation
+# This script runs Spotless formatting and checks before allowing commits
+
+set -e
+
+echo "🔍 Running pre-commit checks..."
+
+# Check if we're in a git repository
+if ! git rev-parse --git-dir > /dev/null 2>&1; then
+    echo "❌ Not in a git repository"
+    exit 1
+fi
+
+# Get the list of staged files
+STAGED_FILES=$(git diff --cached --name-only --diff-filter=ACM)
+
+# Check if there are any Kotlin files staged
+KOTLIN_FILES=$(echo "$STAGED_FILES" | grep -E '\.(kt|kts)$' || true)
+
+if [ -n "$KOTLIN_FILES" ]; then
+    echo "📝 Found Kotlin files to check: $KOTLIN_FILES"
+
+    # Run Spotless apply to format the code
+    echo "🔧 Running Spotless format..."
+    ./mvnw spotless:apply -q
+
+    # Add any files that were modified by Spotless back to staging
+    for file in $KOTLIN_FILES; do
+        if [ -f "$file" ]; then
+            git add "$file"
+        fi
+    done
+
+    echo "✅ Code formatting completed"
+else
+    echo "ℹ️  No Kotlin files to format"
+fi
+
+# Run Spotless check to ensure everything is properly formatted
+echo "🔍 Running Spotless check..."
+./mvnw spotless:check -q
+
+# Optionally run tests (uncomment if you want tests to run on pre-commit)
+# echo "🧪 Running tests..."
+# ./mvnw test -q
+
+echo "✅ All pre-commit checks passed!"

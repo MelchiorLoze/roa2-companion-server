@@ -1,0 +1,197 @@
+package com.cp0.roa2companion.infrastructure.external.startgg.mapper
+
+import com.cp0.roa2companion.domain.entity.TournamentState
+import com.cp0.roa2companion.infrastructure.external.startgg.dto.EventDto
+import com.cp0.roa2companion.infrastructure.external.startgg.dto.TournamentDto
+import org.junit.jupiter.api.Assertions.*
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
+import java.time.Instant
+import java.time.temporal.ChronoUnit
+
+class TournamentMapperTest {
+    private lateinit var mapper: TournamentMapper
+
+    @BeforeEach
+    fun setUp() {
+        mapper = TournamentMapper()
+    }
+
+    @Test
+    fun `should map tournament dto to domain entity`() {
+        // Given
+        val today = Instant.now()
+        val tomorrow = today.plus(1, ChronoUnit.DAYS)
+        val dto =
+            TournamentDto(
+                id = 123,
+                name = "Test Tournament",
+                slug = "test-tournament",
+                numAttendees = 50,
+                state = 2,
+                startAt = today.epochSecond,
+                endAt = tomorrow.epochSecond,
+                events =
+                    listOf(
+                        EventDto(
+                            id = 1L,
+                            name = "Test Event",
+                            isOnline = false,
+                            numEntrants = 25,
+                            startAt = today.epochSecond,
+                        ),
+                    ),
+            )
+
+        // When
+        val result = mapper.toDomain(dto)
+
+        // Then
+        assertEquals(123, result.id)
+        assertEquals("Test Tournament", result.name)
+        assertEquals("test-tournament", result.slug)
+        assertEquals(50, result.numAttendees)
+        assertEquals(TournamentState.ACTIVE, result.state)
+        assertEquals(today.truncatedTo(ChronoUnit.SECONDS), result.startAt)
+        assertEquals(tomorrow.truncatedTo(ChronoUnit.SECONDS), result.endAt)
+        assertEquals(1, result.events.size)
+        assertEquals(1L, result.events[0].id)
+        assertEquals("Test Event", result.events[0].name)
+        assertEquals(false, result.events[0].isOnline)
+        assertEquals(25, result.events[0].numEntrants)
+        assertEquals(today.truncatedTo(ChronoUnit.SECONDS), result.events[0].startAt)
+    }
+
+    @Test
+    fun `should map tournament dto with zero attendees`() {
+        // Given
+        val dto =
+            TournamentDto(
+                id = 123,
+                name = "Test Tournament",
+                slug = "test-tournament",
+                numAttendees = 0,
+                state = 1,
+                startAt = 1672531200,
+                endAt = 1672617600,
+                events = emptyList(),
+            )
+
+        // When
+        val result = mapper.toDomain(dto)
+
+        // Then
+        assertEquals(0, result.numAttendees)
+        assertEquals(TournamentState.CREATED, result.state)
+        assertTrue(result.events.isEmpty())
+    }
+
+    @Test
+    fun `should map all tournament states correctly`() {
+        // Test all known states
+        val testCases =
+            mapOf(
+                1 to TournamentState.CREATED,
+                2 to TournamentState.ACTIVE,
+                3 to TournamentState.COMPLETED,
+            )
+
+        testCases.forEach { (stateValue, expectedState) ->
+            // Given
+            val dto =
+                TournamentDto(
+                    1,
+                    "Test",
+                    "test",
+                    0,
+                    stateValue,
+                    1672531200,
+                    1672617600,
+                    emptyList(),
+                )
+
+            // When
+            val result = mapper.toDomain(dto)
+
+            // Then
+            assertEquals(expectedState, result.state, "State mapping failed for value: $stateValue")
+        }
+    }
+
+    @Test
+    fun `should throw exception for unknown tournament state`() {
+        // Given
+        val dto =
+            TournamentDto(
+                id = 1,
+                name = "Test",
+                slug = "test",
+                numAttendees = 0,
+                state = 999,
+                startAt = 1672531200,
+                endAt = 1672617600,
+                events = emptyList(),
+            )
+
+        // When & Then
+        val exception = assertThrows<IllegalArgumentException> { mapper.toDomain(dto) }
+        assertEquals("Unknown tournament state: 999", exception.message)
+    }
+
+    @Test
+    fun `should map tournament with multiple events`() {
+        // Given
+        val startTime = 1672531200L
+        val dto =
+            TournamentDto(
+                id = 1,
+                name = "Multi-Event Tournament",
+                slug = "multi-event",
+                numAttendees = 100,
+                state = 2,
+                startAt = startTime,
+                endAt = startTime + 86400,
+                events =
+                    listOf(
+                        EventDto(1L, "Event 1", false, 32, startTime),
+                        EventDto(2L, "Event 2", true, 64, startTime + 3600),
+                    ),
+            )
+
+        // When
+        val result = mapper.toDomain(dto)
+
+        // Then
+        assertEquals(2, result.events.size)
+        assertEquals("Event 1", result.events[0].name)
+        assertEquals(false, result.events[0].isOnline)
+        assertEquals(32, result.events[0].numEntrants)
+        assertEquals("Event 2", result.events[1].name)
+        assertEquals(true, result.events[1].isOnline)
+        assertEquals(64, result.events[1].numEntrants)
+    }
+
+    @Test
+    fun `should handle tournament with special characters in name`() {
+        // Given
+        val dto =
+            TournamentDto(
+                id = 1,
+                name = "Tournament: Special & Characters [2024]",
+                slug = "tournament-special-characters-2024",
+                numAttendees = 50,
+                state = 1,
+                startAt = 1672531200,
+                endAt = 1672617600,
+                events = emptyList(),
+            )
+
+        // When
+        val result = mapper.toDomain(dto)
+
+        // Then
+        assertEquals("Tournament: Special & Characters [2024]", result.name)
+        assertEquals("tournament-special-characters-2024", result.slug)
+    }
+}

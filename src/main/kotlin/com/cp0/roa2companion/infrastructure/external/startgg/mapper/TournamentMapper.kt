@@ -1,0 +1,42 @@
+package com.cp0.roa2companion.infrastructure.external.startgg.mapper
+
+import com.cp0.roa2companion.domain.entity.Tournament
+import com.cp0.roa2companion.domain.entity.TournamentState
+import com.cp0.roa2companion.infrastructure.external.startgg.dto.TournamentDto
+import org.springframework.stereotype.Component
+import java.time.Instant
+
+/** Mapper to convert external DTOs to domain entities */
+@Component
+class TournamentMapper {
+    fun toDomain(dto: TournamentDto): Tournament {
+        return Tournament(
+            id = dto.id,
+            name = dto.name,
+            slug = dto.slug,
+            numAttendees = dto.numAttendees,
+            state = mapState(dto.state),
+            startAt = Instant.ofEpochSecond(dto.startAt),
+            endAt = Instant.ofEpochSecond(dto.endAt),
+            events =
+                dto.events.map { eventDto ->
+                    com.cp0.roa2companion.domain.entity.Event(
+                        id = eventDto.id,
+                        name = eventDto.name,
+                        isOnline = eventDto.isOnline,
+                        numEntrants = eventDto.numEntrants,
+                        startAt = Instant.ofEpochSecond(eventDto.startAt),
+                    )
+                },
+        )
+    }
+
+    private fun mapState(state: Int?): TournamentState {
+        return when (state) {
+            1 -> TournamentState.CREATED
+            2 -> TournamentState.ACTIVE
+            3 -> TournamentState.COMPLETED
+            else -> throw IllegalArgumentException("Unknown tournament state: $state")
+        }
+    }
+}
