@@ -27,16 +27,18 @@ class StartGgClient(
     suspend fun getTournaments(perPage: Int): StartGgResponse {
         val apiConfig = appProperties.startgg.api
 
+        val page = 1
+
         val query =
             """
-            query TournamentsByGame(${"$"}perPage: Int!, ${"$"}gameId: ID!) {
+            query TournamentsByGame {
                 tournaments(
                     query: {
-                        perPage: ${"$"}perPage
-                        page: 1
+                        perPage: $perPage
+                        page: $page
                         sortBy: "startAt desc"
                         filter: {
-                            videogameIds: [${"$"}gameId]
+                            videogameIds: [$START_GG_GAME_ID]
                             publiclySearchable: true
                         }
                     }
@@ -49,7 +51,7 @@ class StartGgClient(
                         state
                         startAt
                         endAt
-                        events(filter: { videogameId: [${"$"}gameId] }) {
+                        events(filter: { videogameId: [$START_GG_GAME_ID] }) {
                             id
                             name
                             startAt
@@ -64,11 +66,6 @@ class StartGgClient(
         val requestBody =
             mapOf(
                 "query" to query,
-                "variables" to
-                    mapOf(
-                        "perPage" to perPage,
-                        "gameId" to START_GG_GAME_ID,
-                    ),
             )
 
         return webClient
