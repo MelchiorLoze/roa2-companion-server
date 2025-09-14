@@ -13,7 +13,7 @@ class TournamentTest {
         val name = "Test Tournament"
         val slug = "test-tournament"
         val numAttendees = 50
-        val state = TournamentState.ACTIVE
+        val state = TournamentState.ONGOING
         val startAt = Instant.now()
         val endAt = startAt.plus(1, ChronoUnit.DAYS)
         val events =
@@ -50,7 +50,7 @@ class TournamentTest {
                 name = "Test Tournament",
                 slug = "test-tournament",
                 numAttendees = 0,
-                state = TournamentState.CREATED,
+                state = TournamentState.UPCOMING,
                 startAt = Instant.now(),
                 endAt = Instant.now().plus(1, ChronoUnit.DAYS),
                 events = emptyList(),
@@ -67,8 +67,8 @@ class TournamentTest {
         val states = TournamentState.values()
 
         assertEquals(3, states.size)
-        assertTrue(states.contains(TournamentState.CREATED))
-        assertTrue(states.contains(TournamentState.ACTIVE))
+        assertTrue(states.contains(TournamentState.UPCOMING))
+        assertTrue(states.contains(TournamentState.ONGOING))
         assertTrue(states.contains(TournamentState.COMPLETED))
     }
 
@@ -105,7 +105,7 @@ class TournamentTest {
                 "Tournament",
                 "tournament",
                 100,
-                TournamentState.ACTIVE,
+                TournamentState.ONGOING,
                 startAt,
                 endAt,
                 events,
@@ -116,7 +116,7 @@ class TournamentTest {
                 "Tournament",
                 "tournament",
                 100,
-                TournamentState.ACTIVE,
+                TournamentState.ONGOING,
                 startAt,
                 endAt,
                 events,
@@ -127,7 +127,7 @@ class TournamentTest {
                 "Tournament",
                 "tournament",
                 100,
-                TournamentState.ACTIVE,
+                TournamentState.ONGOING,
                 startAt,
                 endAt,
                 events,

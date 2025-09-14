@@ -15,8 +15,8 @@ data class Tournament(
 )
 
 enum class TournamentState {
-    CREATED,
-    ACTIVE,
+    UPCOMING,
+    ONGOING,
     COMPLETED,
 }
 

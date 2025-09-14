@@ -3,6 +3,7 @@ package com.cp0.roa2companion.infrastructure.external.startgg.mapper
 import com.cp0.roa2companion.domain.entity.Tournament
 import com.cp0.roa2companion.domain.entity.TournamentState
 import com.cp0.roa2companion.infrastructure.external.startgg.dto.TournamentDto
+import com.cp0.roa2companion.infrastructure.external.startgg.dto.TournamentDtoState
 import org.springframework.stereotype.Component
 import java.time.Instant
 
@@ -31,12 +32,11 @@ class TournamentMapper {
         )
     }
 
-    private fun mapState(state: Int?): TournamentState {
+    private fun mapState(state: TournamentDtoState): TournamentState {
         return when (state) {
-            1 -> TournamentState.CREATED
-            2 -> TournamentState.ACTIVE
-            3 -> TournamentState.COMPLETED
-            else -> throw IllegalArgumentException("Unknown tournament state: $state")
+            TournamentDtoState.CREATED -> TournamentState.UPCOMING
+            TournamentDtoState.ACTIVE -> TournamentState.ONGOING
+            TournamentDtoState.COMPLETED -> TournamentState.COMPLETED
         }
     }
 }

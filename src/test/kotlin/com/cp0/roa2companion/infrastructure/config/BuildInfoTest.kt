@@ -74,15 +74,4 @@ class BuildInfoTest {
         // Then
         assertEquals(specialName, result)
     }
-
-    @Test
-    fun `should return proper data types`() {
-        // Given
-        val buildInfo = BuildInfo("test-app")
-
-        // When & Then
-        assertTrue(buildInfo.getApplicationName() is String)
-        assertTrue(buildInfo.getVersion() is String)
-        assertTrue(buildInfo.getCommitIdFull() is String)
-    }
 }

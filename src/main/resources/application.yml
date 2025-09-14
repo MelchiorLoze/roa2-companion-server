@@ -16,11 +16,9 @@ app:
   startgg:
     api:
       url: "https://api.start.gg/gql/alpha"
-      token: "${STARTGG_API_TOKEN}"
+      token: "${START_GG_API_TOKEN}"
       timeout: 30s
       retry-attempts: 3
-    tournament:
-      per-page: 128
 
   cache:
     ttl: 1h

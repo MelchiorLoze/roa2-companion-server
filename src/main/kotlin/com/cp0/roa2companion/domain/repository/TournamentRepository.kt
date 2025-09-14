@@ -7,5 +7,5 @@ import com.cp0.roa2companion.domain.entity.Tournament
  * defined in the domain layer but implemented in the infrastructure layer
  */
 interface TournamentRepository {
-    suspend fun getTournaments(perPage: Int): List<Tournament>
+    suspend fun getAllTournaments(): List<Tournament>
 }

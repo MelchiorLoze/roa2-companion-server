@@ -9,8 +9,7 @@ import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 
 /**
- * Cache configuration for the application
- * Uses configuration properties for flexible cache settings
+ * Cache configuration for the application Uses configuration properties for flexible cache settings
  */
 @Configuration
 @EnableCaching

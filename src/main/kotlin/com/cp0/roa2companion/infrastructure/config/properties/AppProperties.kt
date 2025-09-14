@@ -18,17 +18,12 @@ data class AppProperties
 
 data class StartGgProperties(
     val api: ApiProperties,
-    val tournament: TournamentProperties,
 ) {
     data class ApiProperties(
         val url: String,
         val token: String,
         val timeout: Duration,
         val retryAttempts: Int,
-    )
-
-    data class TournamentProperties(
-        val perPage: Int,
     )
 }
 

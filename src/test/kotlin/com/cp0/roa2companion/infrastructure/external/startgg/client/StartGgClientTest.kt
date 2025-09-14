@@ -29,7 +29,6 @@ class StartGgClientTest {
                         timeout = Duration.ofSeconds(30),
                         retryAttempts = 3,
                     ),
-                tournament = StartGgProperties.TournamentProperties(perPage = 512),
             )
 
         every { appProperties.startgg } returns startGgProperties
@@ -59,10 +58,6 @@ class StartGgClientTest {
                         timeout = Duration.ofSeconds(60),
                         retryAttempts = 5,
                     ),
-                tournament =
-                    StartGgProperties.TournamentProperties(
-                        perPage = 256,
-                    ),
             )
 
         every { differentProperties.startgg } returns differentStartGgProperties
@@ -90,10 +85,6 @@ class StartGgClientTest {
                         timeout = Duration.ofSeconds(30),
                         retryAttempts = 3,
                     ),
-                tournament =
-                    StartGgProperties.TournamentProperties(
-                        perPage = 128,
-                    ),
             )
 
         every { mockAppProperties.startgg } returns startGgProps
@@ -118,10 +109,6 @@ class StartGgClientTest {
                         timeout = Duration.ofSeconds(30),
                         retryAttempts = 3,
                     ),
-                tournament =
-                    StartGgProperties.TournamentProperties(
-                        perPage = 512,
-                    ),
             )
 
         every { props.startgg } returns sgProps
@@ -132,7 +119,7 @@ class StartGgClientTest {
                 StartGgClient(webClient, props)
             }
         assertEquals(
-            "StartGG API token is not set. Please set the STARTGG_API_TOKEN environment variable.",
+            "StartGG API token is not set. Please set the START_GG_API_TOKEN environment variable.",
             exception.message,
         )
     }
@@ -149,10 +136,6 @@ class StartGgClientTest {
                         token = "token",
                         timeout = Duration.ofSeconds(30),
                         retryAttempts = 3,
-                    ),
-                tournament =
-                    StartGgProperties.TournamentProperties(
-                        perPage = 512,
                     ),
             )
 
@@ -178,10 +161,6 @@ class StartGgClientTest {
                         token = "token",
                         timeout = Duration.ofSeconds(120),
                         retryAttempts = 5,
-                    ),
-                tournament =
-                    StartGgProperties.TournamentProperties(
-                        perPage = 512,
                     ),
             )
 

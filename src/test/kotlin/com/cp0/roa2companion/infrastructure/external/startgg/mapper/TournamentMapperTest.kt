@@ -3,10 +3,10 @@ package com.cp0.roa2companion.infrastructure.external.startgg.mapper
 import com.cp0.roa2companion.domain.entity.TournamentState
 import com.cp0.roa2companion.infrastructure.external.startgg.dto.EventDto
 import com.cp0.roa2companion.infrastructure.external.startgg.dto.TournamentDto
+import com.cp0.roa2companion.infrastructure.external.startgg.dto.TournamentDtoState
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.assertThrows
 import java.time.Instant
 import java.time.temporal.ChronoUnit
 
@@ -29,7 +29,7 @@ class TournamentMapperTest {
                 name = "Test Tournament",
                 slug = "test-tournament",
                 numAttendees = 50,
-                state = 2,
+                state = TournamentDtoState.ACTIVE,
                 startAt = today.epochSecond,
                 endAt = tomorrow.epochSecond,
                 events =
@@ -52,7 +52,7 @@ class TournamentMapperTest {
         assertEquals("Test Tournament", result.name)
         assertEquals("test-tournament", result.slug)
         assertEquals(50, result.numAttendees)
-        assertEquals(TournamentState.ACTIVE, result.state)
+        assertEquals(TournamentState.ONGOING, result.state)
         assertEquals(today.truncatedTo(ChronoUnit.SECONDS), result.startAt)
         assertEquals(tomorrow.truncatedTo(ChronoUnit.SECONDS), result.endAt)
         assertEquals(1, result.events.size)
@@ -72,7 +72,7 @@ class TournamentMapperTest {
                 name = "Test Tournament",
                 slug = "test-tournament",
                 numAttendees = 0,
-                state = 1,
+                state = TournamentDtoState.CREATED,
                 startAt = 1672531200,
                 endAt = 1672617600,
                 events = emptyList(),
@@ -83,7 +83,7 @@ class TournamentMapperTest {
 
         // Then
         assertEquals(0, result.numAttendees)
-        assertEquals(TournamentState.CREATED, result.state)
+        assertEquals(TournamentState.UPCOMING, result.state)
         assertTrue(result.events.isEmpty())
     }
 
@@ -92,9 +92,9 @@ class TournamentMapperTest {
         // Test all known states
         val testCases =
             mapOf(
-                1 to TournamentState.CREATED,
-                2 to TournamentState.ACTIVE,
-                3 to TournamentState.COMPLETED,
+                TournamentDtoState.CREATED to TournamentState.UPCOMING,
+                TournamentDtoState.ACTIVE to TournamentState.ONGOING,
+                TournamentDtoState.COMPLETED to TournamentState.COMPLETED,
             )
 
         testCases.forEach { (stateValue, expectedState) ->
@@ -120,26 +120,6 @@ class TournamentMapperTest {
     }
 
     @Test
-    fun `should throw exception for unknown tournament state`() {
-        // Given
-        val dto =
-            TournamentDto(
-                id = 1,
-                name = "Test",
-                slug = "test",
-                numAttendees = 0,
-                state = 999,
-                startAt = 1672531200,
-                endAt = 1672617600,
-                events = emptyList(),
-            )
-
-        // When & Then
-        val exception = assertThrows<IllegalArgumentException> { mapper.toDomain(dto) }
-        assertEquals("Unknown tournament state: 999", exception.message)
-    }
-
-    @Test
     fun `should map tournament with multiple events`() {
         // Given
         val startTime = 1672531200L
@@ -149,7 +129,7 @@ class TournamentMapperTest {
                 name = "Multi-Event Tournament",
                 slug = "multi-event",
                 numAttendees = 100,
-                state = 2,
+                state = TournamentDtoState.ACTIVE,
                 startAt = startTime,
                 endAt = startTime + 86400,
                 events =
@@ -181,7 +161,7 @@ class TournamentMapperTest {
                 name = "Tournament: Special & Characters [2024]",
                 slug = "tournament-special-characters-2024",
                 numAttendees = 50,
-                state = 1,
+                state = TournamentDtoState.CREATED,
                 startAt = 1672531200,
                 endAt = 1672617600,
                 events = emptyList(),
