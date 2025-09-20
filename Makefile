@@ -14,8 +14,8 @@ RESET := \033[0m
 .DEFAULT_GOAL := help
 
 # Phony targets (not files)
-.PHONY: help setup dev-setup start run test build clean format format-check \
-        install-hooks git-hooks pre-commit env-check dev prod
+.PHONY: help dev-setup env-check install-pre-commit start start-dev start-prod build package test test-integration \
+ format format-check clean deps deps-check info
 
 ##@ Help
 help: ## Display this help message
@@ -94,7 +94,7 @@ package: ## Package the application into JAR
 
 test: ## Run all tests
 	@printf "$(BLUE)🧪 Running tests...$(RESET)\n"
-	./mvnw test
+	./mvnw test -DtrimStackTrace=true -DtestFailureIgnore=false -Dsurefire.printSummary=true
 
 test-integration: ## Run integration tests
 	@printf "$(BLUE)🧪 Running integration tests...$(RESET)\n"
