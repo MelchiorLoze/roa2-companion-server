@@ -1,0 +1,132 @@
+# Makefile for Rivals of Aether II Companion Server
+
+# Default variables
+PROFILE ?= dev
+
+# Colors for output
+BLUE := \033[34m
+GREEN := \033[32m
+YELLOW := \033[33m
+RED := \033[31m
+RESET := \033[0m
+
+# Default target
+.DEFAULT_GOAL := help
+
+# Phony targets (not files)
+.PHONY: help setup dev-setup start run test build clean format format-check \
+        install-hooks git-hooks pre-commit env-check dev prod
+
+##@ Help
+help: ## Display this help message
+	@printf "$(BLUE)🚀 Rivals of Aether II Companion Server$(RESET)\n"
+	@echo ""
+	@awk 'BEGIN {FS = ":.*##"; printf "Usage:\n  make $(BLUE)<target>$(RESET)\n"} /^[a-zA-Z_0-9-]+:.*?##/ { printf "  $(BLUE)%-15s$(RESET) %s\n", $$1, $$2 } /^##@/ { printf "\n$(YELLOW)%s$(RESET)\n", substr($$0, 5) } ' $(MAKEFILE_LIST)
+	@echo ""
+	@printf "$(YELLOW)📋 Available profiles:$(RESET) dev, prod\n"
+	@printf "$(YELLOW)🌐 Available endpoints:$(RESET)\n"
+	@echo "   GET /api/health      - Health check"
+	@echo "   GET /api/tournaments - Tournament data"
+
+##@ Development Setup
+dev-setup: env-check install-pre-commit format ## Setup development environment
+	@printf "$(GREEN)✅ Development environment setup complete!$(RESET)\n"
+	@echo ""
+	@printf "$(YELLOW)🛠️  Available commands:$(RESET)\n"
+	@echo "   make start           - Start the application"
+	@echo "   make test            - Run tests"
+	@echo "   make format          - Format code"
+	@echo "   make format-check    - Check code formatting"
+
+env-check: ## Check for .env file and provide setup instructions
+	@printf "$(BLUE)📋 Checking environment setup...$(RESET)\n"
+	@if [ -f ".env" ]; then \
+		printf "$(GREEN)✅ Found .env file - environment variables will be loaded$(RESET)\n"; \
+	else \
+		printf "$(YELLOW)⚠️  No .env file found. Setting up template:$(RESET)\n"; \
+		if [ -f ".env.template" ]; then \
+			cp .env.template .env; \
+			printf "$(GREEN)✅ Created .env from template$(RESET)\n"; \
+			printf "$(YELLOW)📝 Please edit .env with your API token:$(RESET)\n"; \
+			echo "   START_GG_API_TOKEN=your-actual-token-here"; \
+		else \
+			printf "$(RED)❌ .env.template not found$(RESET)\n"; \
+		fi; \
+	fi
+
+install-pre-commit: ## Install pre-commit git hooks
+	@printf "$(BLUE)📦 Installing pre-commit hook...$(RESET)\n"
+	@if ! git rev-parse --git-dir > /dev/null 2>&1; then \
+		printf "$(RED)❌ Not in a git repository$(RESET)\n"; \
+		exit 1; \
+	fi
+	@if [ -f "scripts/pre-commit" ]; then \
+		cp scripts/pre-commit .git/hooks/pre-commit; \
+		chmod +x .git/hooks/pre-commit; \
+		printf "$(GREEN)✅ Pre-commit hook installed successfully$(RESET)\n"; \
+	else \
+		printf "$(RED)❌ scripts/pre-commit not found$(RESET)\n"; \
+		exit 1; \
+	fi
+
+##@ Application
+start: env-check ## Start the application with specified profile (default: dev)
+	@printf "$(BLUE)🚀 Starting Rivals of Aether II Companion Server...$(RESET)\n"
+	@echo ""
+	@printf "$(BLUE)📋 Using profile: $(PROFILE)$(RESET)\n"
+	@echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+	./mvnw spring-boot:run -Dspring-boot.run.profiles=$(PROFILE) -Dmaven.test.skip=true
+
+start-dev: ## Start application in development mode
+	@$(MAKE) start PROFILE=dev
+
+start-prod: ## Start application in production mode
+	@$(MAKE) start PROFILE=prod
+
+##@ Build & Test
+build: ## Build the application
+	@printf "$(BLUE)🔨 Building application...$(RESET)\n"
+	./mvnw clean compile
+
+package: ## Package the application into JAR
+	@printf "$(BLUE)📦 Packaging application...$(RESET)\n"
+	./mvnw clean package
+
+test: ## Run all tests
+	@printf "$(BLUE)🧪 Running tests...$(RESET)\n"
+	./mvnw test
+
+test-integration: ## Run integration tests
+	@printf "$(BLUE)🧪 Running integration tests...$(RESET)\n"
+	./mvnw test -Dtest="*IntegrationTest"
+
+##@ Code Quality
+format: ## Apply code formatting with Spotless
+	@printf "$(BLUE)🔧 Running code formatting...$(RESET)\n"
+	./mvnw spotless:apply
+
+format-check: ## Check code formatting with Spotless
+	@printf "$(BLUE)🔍 Checking code formatting...$(RESET)\n"
+	./mvnw spotless:check
+
+##@ Cleanup
+clean: ## Clean build artifacts
+	@printf "$(BLUE)🧹 Cleaning build artifacts...$(RESET)\n"
+	./mvnw clean
+
+##@ Utilities
+deps: ## Show dependency tree
+	@printf "$(BLUE)📊 Showing dependency tree...$(RESET)\n"
+	./mvnw dependency:tree
+
+deps-check: ## Check for dependency updates
+	@printf "$(BLUE)🔍 Checking for dependency updates...$(RESET)\n"
+	./mvnw versions:display-dependency-updates
+
+info: ## Show project information
+	@printf "$(BLUE)📋 Project Information$(RESET)\n"
+	@echo "Name: Rivals of Aether II Companion"
+	@echo "Version: $$(./mvnw help:evaluate -Dexpression=project.version -q -DforceStdout)"
+	@echo "Java Version: $$(./mvnw help:evaluate -Dexpression=java.version -q -DforceStdout)"
+	@echo "Kotlin Version: $$(./mvnw help:evaluate -Dexpression=kotlin.version -q -DforceStdout)"
+	@echo "Spring Boot Version: $$(./mvnw help:evaluate -Dexpression=project.parent.version -q -DforceStdout)"

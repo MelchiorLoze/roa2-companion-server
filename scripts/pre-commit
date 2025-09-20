@@ -21,18 +21,18 @@ KOTLIN_FILES=$(echo "$STAGED_FILES" | grep -E '\.(kt|kts)$' || true)
 
 if [ -n "$KOTLIN_FILES" ]; then
     echo "📝 Found Kotlin files to check: $KOTLIN_FILES"
-
+    
     # Run Spotless apply to format the code
     echo "🔧 Running Spotless format..."
     ./mvnw spotless:apply -q
-
+    
     # Add any files that were modified by Spotless back to staging
     for file in $KOTLIN_FILES; do
         if [ -f "$file" ]; then
             git add "$file"
         fi
     done
-
+    
     echo "✅ Code formatting completed"
 else
     echo "ℹ️  No Kotlin files to format"
