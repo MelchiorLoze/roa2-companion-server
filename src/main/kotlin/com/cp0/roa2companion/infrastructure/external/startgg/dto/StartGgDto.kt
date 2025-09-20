@@ -25,6 +25,7 @@ data class TournamentDto(
     @JsonProperty("startAt") val startAt: Long,
     @JsonProperty("endAt") val endAt: Long,
     val events: List<EventDto>,
+    val images: List<ImageDto>,
 )
 
 enum class TournamentDtoState(val value: Int) {
@@ -42,4 +43,8 @@ data class EventDto(
     @JsonProperty("isOnline") val isOnline: Boolean,
     @JsonProperty("numEntrants") val numEntrants: Int,
     @JsonProperty("startAt") val startAt: Long,
+)
+
+data class ImageDto(
+    val url: String,
 )

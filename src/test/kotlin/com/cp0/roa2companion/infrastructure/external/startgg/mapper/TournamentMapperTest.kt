@@ -2,6 +2,7 @@ package com.cp0.roa2companion.infrastructure.external.startgg.mapper
 
 import com.cp0.roa2companion.domain.entity.TournamentState
 import com.cp0.roa2companion.infrastructure.external.startgg.dto.EventDto
+import com.cp0.roa2companion.infrastructure.external.startgg.dto.ImageDto
 import com.cp0.roa2companion.infrastructure.external.startgg.dto.TournamentDto
 import com.cp0.roa2companion.infrastructure.external.startgg.dto.TournamentDtoState
 import org.junit.jupiter.api.Assertions.*
@@ -42,6 +43,12 @@ class TournamentMapperTest {
                             startAt = today.epochSecond,
                         ),
                     ),
+                images =
+                    listOf(
+                        ImageDto(
+                            url = "https://example.com/image.png",
+                        ),
+                    ),
             )
 
         // When
@@ -61,6 +68,7 @@ class TournamentMapperTest {
         assertEquals(false, result.events[0].isOnline)
         assertEquals(25, result.events[0].numEntrants)
         assertEquals(today.truncatedTo(ChronoUnit.SECONDS), result.events[0].startAt)
+        assertEquals("https://example.com/image.png", result.imageUrl.toString())
     }
 
     @Test
@@ -76,6 +84,7 @@ class TournamentMapperTest {
                 startAt = 1672531200,
                 endAt = 1672617600,
                 events = emptyList(),
+                images = emptyList(),
             )
 
         // When
@@ -101,14 +110,15 @@ class TournamentMapperTest {
             // Given
             val dto =
                 TournamentDto(
-                    1,
-                    "Test",
-                    "test",
-                    0,
-                    stateValue,
-                    1672531200,
-                    1672617600,
-                    emptyList(),
+                    id = 1,
+                    name = "Test",
+                    slug = "test",
+                    numAttendees = 0,
+                    state = stateValue,
+                    startAt = 1672531200,
+                    endAt = 1672617600,
+                    events = emptyList(),
+                    images = emptyList(),
                 )
 
             // When
@@ -137,6 +147,7 @@ class TournamentMapperTest {
                         EventDto(1L, "Event 1", false, 32, startTime),
                         EventDto(2L, "Event 2", true, 64, startTime + 3600),
                     ),
+                images = emptyList(),
             )
 
         // When
@@ -165,6 +176,7 @@ class TournamentMapperTest {
                 startAt = 1672531200,
                 endAt = 1672617600,
                 events = emptyList(),
+                images = emptyList(),
             )
 
         // When

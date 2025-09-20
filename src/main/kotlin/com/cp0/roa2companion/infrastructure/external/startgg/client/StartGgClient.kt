@@ -75,18 +75,19 @@ class StartGgClient(
                             isOnline
                             numEntrants
                         }
+                        images(type: "profile") {
+                            url
+                        }
                     }
                 }
             }
             """.trimIndent()
 
-        val requestBody = mapOf("query" to query)
-
         return webClient
             .post()
             .uri(apiConfig.url)
             .header("Authorization", "Bearer ${apiConfig.token}")
-            .bodyValue(requestBody)
+            .bodyValue(mapOf("query" to query))
             .retrieve()
             .awaitBody<StartGgResponse>()
     }

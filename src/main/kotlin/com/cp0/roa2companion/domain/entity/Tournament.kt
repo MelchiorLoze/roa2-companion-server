@@ -1,5 +1,6 @@
 package com.cp0.roa2companion.domain.entity
 
+import java.net.URL
 import java.time.Instant
 
 /** Tournament domain entity representing a tournament for roa2 companion app */
@@ -12,6 +13,7 @@ data class Tournament(
     val startAt: Instant,
     val endAt: Instant,
     val events: List<Event>,
+    val imageUrl: URL? = null,
 )
 
 enum class TournamentState {

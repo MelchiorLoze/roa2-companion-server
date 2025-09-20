@@ -5,6 +5,7 @@ import com.cp0.roa2companion.domain.entity.TournamentState
 import com.cp0.roa2companion.infrastructure.external.startgg.dto.TournamentDto
 import com.cp0.roa2companion.infrastructure.external.startgg.dto.TournamentDtoState
 import org.springframework.stereotype.Component
+import java.net.URI
 import java.time.Instant
 
 /** Mapper to convert external DTOs to domain entities */
@@ -29,6 +30,7 @@ class TournamentMapper {
                         startAt = Instant.ofEpochSecond(eventDto.startAt),
                     )
                 },
+            imageUrl = dto.images.firstOrNull()?.url?.let { URI(it).toURL() },
         )
     }
 
