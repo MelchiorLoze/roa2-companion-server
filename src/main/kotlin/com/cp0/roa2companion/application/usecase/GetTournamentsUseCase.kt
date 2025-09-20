@@ -47,6 +47,6 @@ class GetTournamentsUseCase(
                 tournament.state == TournamentState.UPCOMING
         ) &&
             tournament.endAt.isAfter(Instant.now()) &&
-            tournament.numAttendees > 100
+            tournament.numAttendees >= 100
     }
 }
