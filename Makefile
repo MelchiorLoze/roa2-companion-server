@@ -115,6 +115,10 @@ clean: ## Clean build artifacts
 	./mvnw clean
 
 ##@ Utilities
+open-docs: ## Opens OpenAPI docs in browser
+	@printf "$(BLUE)🌐 Opening OpenAPI documentation...$(RESET)\n"
+	@xdg-open http://localhost:8080/swagger-ui.html || open http://localhost:8080/swagger-ui.html
+
 deps: ## Show dependency tree
 	@printf "$(BLUE)📊 Showing dependency tree...$(RESET)\n"
 	./mvnw dependency:tree

@@ -17,9 +17,8 @@ make start-dev
 # Get the available commands
 make help
 
-# Test the API
-curl http://localhost:8080/api/v1/health
-curl http://localhost:8080/api/v1/tournaments
+# OpenAPI docs available at http://localhost:8080/swagger-ui.html
+make open-docs
 ```
 
 ## 🏗️ Clean Architecture
