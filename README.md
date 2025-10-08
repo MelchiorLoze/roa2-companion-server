@@ -18,8 +18,8 @@ make start-dev
 make help
 
 # Test the API
-curl http://localhost:8080/api/health
-curl http://localhost:8080/api/tournaments
+curl http://localhost:8080/api/v1/health
+curl http://localhost:8080/api/v1/tournaments
 ```
 
 ## 🏗️ Clean Architecture

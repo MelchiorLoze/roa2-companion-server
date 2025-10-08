@@ -1,4 +1,4 @@
-package com.cp0.roa2companion.presentation.controller
+package com.cp0.roa2companion.presentation.controller.v1
 
 import com.cp0.roa2companion.application.usecase.GetTournamentsUseCase
 import com.cp0.roa2companion.domain.entity.Tournament
@@ -64,7 +64,7 @@ class TournamentControllerTest {
         coEvery { getTournamentsUseCase.execute(0, 20) } returns expectedResult
 
         // When & Then
-        mockMvc.perform(get("/api/tournaments"))
+        mockMvc.perform(get("/api/v1/tournaments"))
             .andExpect(status().isOk)
             .andExpect(content().contentType(MediaType.APPLICATION_JSON))
             .andExpect(jsonPath("$.content.length()").value(2))
@@ -91,7 +91,7 @@ class TournamentControllerTest {
         coEvery { getTournamentsUseCase.execute(0, 20) } returns expectedResult
 
         // When & Then
-        mockMvc.perform(get("/api/tournaments"))
+        mockMvc.perform(get("/api/v1/tournaments"))
             .andExpect(status().isOk)
             .andExpect(content().contentType(MediaType.APPLICATION_JSON))
             .andExpect(jsonPath("$.content.length()").value(0))
@@ -131,7 +131,7 @@ class TournamentControllerTest {
         coEvery { getTournamentsUseCase.execute(1, 5) } returns expectedResult
 
         // When & Then
-        mockMvc.perform(get("/api/tournaments?page=1&size=5"))
+        mockMvc.perform(get("/api/v1/tournaments?page=1&size=5"))
             .andExpect(status().isOk)
             .andExpect(content().contentType(MediaType.APPLICATION_JSON))
             .andExpect(jsonPath("$.content.length()").value(1))

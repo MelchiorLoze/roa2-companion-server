@@ -1,4 +1,4 @@
-package com.cp0.roa2companion.presentation.controller
+package com.cp0.roa2companion.presentation.controller.v1
 
 import com.cp0.roa2companion.application.usecase.GetTournamentsUseCase
 import com.cp0.roa2companion.domain.entity.Tournament
@@ -12,7 +12,7 @@ import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
 
 @RestController
-@RequestMapping("/api/tournaments")
+@RequestMapping("/api/v1/tournaments")
 @CrossOrigin(origins = ["*"])
 class TournamentController(
     private val getTournamentsUseCase: GetTournamentsUseCase,
