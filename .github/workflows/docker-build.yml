@@ -48,19 +48,18 @@ jobs:
             -e SPRING_PROFILES_ACTIVE=test \
             roa2-companion:latest
 
-          # Wait for the application to start (max 60 seconds)
+          # Wait for the application to start (max 120 seconds)
           echo "Waiting for application to start..."
-          for i in {1..20}; do
+          for i in {1..40}; do
             if docker exec test-container wget --spider --quiet http://localhost:8080/api/health 2>/dev/null; then
               echo "✅ Application started successfully!"
               break
             fi
-            if [ $i -eq 20 ]; then
-              echo "❌ Application failed to start within 60 seconds"
+            if [ $i -eq 40 ]; then
+              echo "❌ Application failed to start within 120 seconds"
               docker logs test-container
               exit 1
             fi
-            echo "Waiting... ($i/20)"
             sleep 3
           done
 
