@@ -68,18 +68,6 @@ jobs:
           docker logs test-container
 
           # Stop and remove container
+          echo "Stopping and removing test container..."
           docker stop test-container
           docker rm test-container
-
-      - name: Display image info
-        run: |
-          echo "### Docker Build Complete! 🐳" >> $GITHUB_STEP_SUMMARY
-          echo "" >> $GITHUB_STEP_SUMMARY
-          echo "**Image Tags:**" >> $GITHUB_STEP_SUMMARY
-          echo "- \`roa2-companion:latest\`" >> $GITHUB_STEP_SUMMARY
-          echo "- \`roa2-companion:${{ github.sha }}\`" >> $GITHUB_STEP_SUMMARY
-          echo "" >> $GITHUB_STEP_SUMMARY
-          echo "**Image Size:** $(docker image inspect roa2-companion:latest --format='{{.Size}}' | numfmt --to=iec-i --suffix=B)" >> $GITHUB_STEP_SUMMARY
-          echo "" >> $GITHUB_STEP_SUMMARY
-          echo "**Image Layers:**" >> $GITHUB_STEP_SUMMARY
-          docker history roa2-companion:latest --human=true --no-trunc=false | head -10 >> $GITHUB_STEP_SUMMARY
