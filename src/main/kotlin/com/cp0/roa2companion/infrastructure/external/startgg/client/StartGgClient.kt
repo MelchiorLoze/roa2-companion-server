@@ -26,7 +26,7 @@ class StartGgClient(
     init {
         val token = appProperties.startgg.api.token
         require(token.isNotBlank()) {
-            "StartGG API token is not set. Please set the START_GG_API_TOKEN environment variable."
+            "StartGG API token is not set. Please set the APP_START_GG_API_TOKEN environment variable."
         }
     }
 
@@ -39,10 +39,11 @@ class StartGgClient(
 
         val apiConfig = appProperties.startgg.api
 
-        val todayMinusOneWeekInSeconds = Instant.now().minus(7, ChronoUnit.DAYS)
+        val todayMinusOneWeekInSeconds =
+            Instant.now().minus(7, ChronoUnit.DAYS).truncatedTo(ChronoUnit.MINUTES)
 
         logger.info(
-            "Fetching tournaments page $page ($perPage per page), that started after: $todayMinusOneWeekInSeconds",
+            "Fetching tournaments that start after: $todayMinusOneWeekInSeconds, page $page ($perPage per page)",
         )
 
         val query =

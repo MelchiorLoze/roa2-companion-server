@@ -16,7 +16,7 @@ app:
   startgg:
     api:
       url: "https://api.start.gg/gql/alpha"
-      token: "${START_GG_API_TOKEN}"
+      token: ${APP_START_GG_API_TOKEN}
       timeout: 30s
       retry-attempts: 3
 
@@ -33,7 +33,7 @@ logging:
     root: INFO
 
 ---
-# Development Profile
+# DEV Profile
 spring:
   config:
     activate:
@@ -41,13 +41,12 @@ spring:
     import: optional:file:.env[.properties]
 
 ---
-# Test Profile
+# TEST Profile
 spring:
   config:
     activate:
       on-profile: "test"
 
-# Test configuration
 app:
   startgg:
     api:
@@ -58,7 +57,7 @@ app:
     max-size: 20
 
 ---
-# Production Profile
+# PROD Profile
 spring:
   config:
     activate:

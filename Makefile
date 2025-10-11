@@ -1,7 +1,8 @@
 # Makefile for Rivals of Aether II Companion Server
 
-# Default variables
-PROFILE ?= dev
+# Load environment variables from .env file
+-include .env
+export
 
 # Colors for output
 BLUE := \033[34m
@@ -14,8 +15,9 @@ RESET := \033[0m
 .DEFAULT_GOAL := help
 
 # Phony targets (not files)
-.PHONY: help dev-setup env-check install-pre-commit start start-dev start-prod build package test test-integration \
- format format-check clean deps deps-check info
+.PHONY: help dev-setup env-check install-pre-commit start build package test test-integration \
+ format format-check clean deps deps-check info \
+ docker-build docker-up docker-down docker-logs docker-restart docker-clean docker-shell
 
 ##@ Help
 help: ## Display this help message
@@ -25,8 +27,8 @@ help: ## Display this help message
 	@echo ""
 	@printf "$(YELLOW)📋 Available profiles:$(RESET) dev, prod\n"
 	@printf "$(YELLOW)🌐 Available endpoints:$(RESET)\n"
-	@echo "   GET /api/health      - Health check"
-	@echo "   GET /api/tournaments - Tournament data"
+	@echo "   GET /api/v1/health      - Health check"
+	@echo "   GET /api/v1/tournaments - Tournament data"
 
 ##@ Development Setup
 dev-setup: env-check install-pre-commit format ## Setup development environment
@@ -37,18 +39,21 @@ dev-setup: env-check install-pre-commit format ## Setup development environment
 	@echo "   make test            - Run tests"
 	@echo "   make format          - Format code"
 	@echo "   make format-check    - Check code formatting"
+	@echo "   make docker-build    - Build Docker image"
+	@echo "   make docker-up       - Start with Docker"
 
 env-check: ## Check for .env file and provide setup instructions
-	@printf "$(BLUE)📋 Checking environment setup...$(RESET)\n"
+	@printf "$(BLUE)🔍 Checking environment setup...$(RESET)\n"
 	@if [ -f ".env" ]; then \
-		printf "$(GREEN)✅ Found .env file - environment variables will be loaded$(RESET)\n"; \
+		printf "$(GREEN)✅ Found .env file$(RESET)\n"; \
+		printf "$(GREEN)✅ Environment variables loaded from .env$(RESET)\n"; \
 	else \
 		printf "$(YELLOW)⚠️  No .env file found. Setting up template:$(RESET)\n"; \
 		if [ -f ".env.template" ]; then \
 			cp .env.template .env; \
 			printf "$(GREEN)✅ Created .env from template$(RESET)\n"; \
 			printf "$(YELLOW)📝 Please edit .env with your API token:$(RESET)\n"; \
-			echo "   START_GG_API_TOKEN=your-actual-token-here"; \
+			echo "   APP_START_GG_API_TOKEN=your-actual-token-here"; \
 		else \
 			printf "$(RED)❌ .env.template not found$(RESET)\n"; \
 		fi; \
@@ -69,24 +74,18 @@ install-pre-commit: ## Install pre-commit git hooks
 		exit 1; \
 	fi
 
-##@ Application
-start: env-check ## Start the application with specified profile (default: dev)
-	@printf "$(BLUE)🚀 Starting Rivals of Aether II Companion Server...$(RESET)\n"
-	@echo ""
-	@printf "$(BLUE)📋 Using profile: $(PROFILE)$(RESET)\n"
-	@echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-	./mvnw spring-boot:run -Dspring-boot.run.profiles=$(PROFILE) -Dmaven.test.skip=true
-
-start-dev: ## Start application in development mode
-	@$(MAKE) start PROFILE=dev
-
-start-prod: ## Start application in production mode
-	@$(MAKE) start PROFILE=prod
-
 ##@ Build & Test
 build: ## Build the application
 	@printf "$(BLUE)🔨 Building application...$(RESET)\n"
 	./mvnw clean compile
+
+##@ Application
+start: env-check ## Start the application with specified profile (default: dev)
+	@printf "$(BLUE)🚀 Starting Rivals of Aether II Companion Server...$(RESET)\n"
+	@echo ""
+	@printf "$(BLUE)📋 Using profile: $(SPRING_PROFILES_ACTIVE)$(RESET)\n"
+	@echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+	./mvnw spring-boot:run -Dmaven.test.skip=true
 
 package: ## Package the application into JAR
 	@printf "$(BLUE)📦 Packaging application...$(RESET)\n"
@@ -113,6 +112,36 @@ format-check: ## Check code formatting with Spotless
 clean: ## Clean build artifacts
 	@printf "$(BLUE)🧹 Cleaning build artifacts...$(RESET)\n"
 	./mvnw clean
+
+##@ Docker
+docker-build: ## Build Docker image
+	@printf "$(BLUE)🐳 Building Docker image...$(RESET)\n"
+	docker-compose build
+
+docker-up: env-check ## Start application with Docker Compose
+	@printf "$(BLUE)🐳 Starting application with Docker Compose...$(RESET)\n"
+	docker-compose up
+
+docker-down: ## Stop Docker containers
+	@printf "$(BLUE)🐳 Stopping Docker containers...$(RESET)\n"
+	docker-compose down
+
+docker-logs: ## View Docker container logs
+	@printf "$(BLUE)🐳 Viewing Docker logs...$(RESET)\n"
+	docker-compose logs -f
+
+docker-restart: ## Restart Docker containers
+	@printf "$(BLUE)🐳 Restarting Docker containers...$(RESET)\n"
+	docker-compose restart
+
+docker-clean: ## Remove Docker containers, images and volumes
+	@printf "$(BLUE)🐳 Cleaning Docker resources...$(RESET)\n"
+	docker-compose down -v --rmi all
+	@printf "$(GREEN)✅ Docker resources cleaned$(RESET)\n"
+
+docker-shell: ## Open a shell in the running container
+	@printf "$(BLUE)🐳 Opening shell in container...$(RESET)\n"
+	docker-compose exec roa2-companion sh
 
 ##@ Utilities
 open-docs: ## Opens OpenAPI docs in browser

@@ -119,7 +119,7 @@ class StartGgClientTest {
                 StartGgClient(webClient, props)
             }
         assertEquals(
-            "StartGG API token is not set. Please set the START_GG_API_TOKEN environment variable.",
+            "StartGG API token is not set. Please set the APP_START_GG_API_TOKEN environment variable.",
             exception.message,
         )
     }
