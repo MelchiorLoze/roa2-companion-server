@@ -37,3 +37,7 @@ build/
 
 ### VS Code ###
 .vscode/
+
+### Docker ###
+logs/
+*.log

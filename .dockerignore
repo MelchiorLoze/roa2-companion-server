@@ -1,0 +1,55 @@
+# Git
+
+#.git
+.gitignore
+.gitattributes
+
+# CI/CD
+
+.github
+
+# IDE
+
+.idea
+.vscode
+_.iml
+_.swp
+_.swo
+_~
+
+# Build artifacts
+
+target/
+!target/_.jar
+logs/
+_.log
+
+# Environment files
+
+.env
+.env.local
+.env.\*.local
+
+# OS files
+
+.DS_Store
+Thumbs.db
+
+# Documentation
+
+README.md
+docs/
+
+# Docker files
+
+Dockerfile
+docker-compose.yml
+.dockerignore
+
+# Scripts
+
+scripts/
+
+# Maven wrapper jar (we want to copy it)
+
+!.mvn/wrapper/maven-wrapper.jar

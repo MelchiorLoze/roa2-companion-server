@@ -12,7 +12,7 @@ A clean architecture server that fetches tournament data from [start.gg GraphQL 
 # Create .env file if missing (don't forget to set your auth token)
 make env-check
 # Start the server in development mode
-make start-dev
+make docker-up
 
 # Get the available commands
 make help
