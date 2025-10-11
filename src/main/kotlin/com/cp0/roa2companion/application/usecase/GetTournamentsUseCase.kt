@@ -7,6 +7,8 @@ import com.cp0.roa2companion.domain.repository.TournamentRepository
 import org.springframework.stereotype.Service
 import java.time.Instant
 
+private const val MIN_ENTRANTS = 20
+
 /** Use case for getting tournaments with pagination and filtering */
 @Service
 class GetTournamentsUseCase(
@@ -17,18 +19,18 @@ class GetTournamentsUseCase(
      * pagination
      */
     suspend fun execute(
-        page: Int = 0,
+        page: Int = 1,
         size: Int = 20,
     ): PaginatedResult<Tournament> {
-        require(page >= 0) { "Page must be non-negative" }
-        require(size in 1..100) { "Size must be between 1 and 100" }
+        require(page > 0) { "page must be greater than 0" }
+        require(size in 1..100) { "size must be between 1 and 100" }
 
         // Apply business logic filtering by fetching individual tournaments
         val filteredTournaments = tournamentRepository.getAllTournaments().filter { isActive(it) }
 
         // Apply pagination
         val totalElements = filteredTournaments.size.toLong()
-        val startIndex = page * size
+        val startIndex = (page - 1) * size
         val endIndex = minOf(startIndex + size, filteredTournaments.size)
 
         val pageContent =
@@ -47,6 +49,6 @@ class GetTournamentsUseCase(
                 tournament.state == TournamentState.UPCOMING
         ) &&
             tournament.endAt.isAfter(Instant.now()) &&
-            tournament.numAttendees >= 100
+            tournament.events.any { it.numEntrants >= MIN_ENTRANTS }
     }
 }

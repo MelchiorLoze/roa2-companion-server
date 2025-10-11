@@ -37,7 +37,7 @@ class GetTournamentsUseCaseTest {
             runTest {
                 // Given
                 val now = Instant.now()
-                val tournaments = createTournamentList(now)
+                val tournaments = createTournamentList(2, now)
 
                 coEvery { tournamentRepository.getAllTournaments() } returns tournaments
 
@@ -45,7 +45,7 @@ class GetTournamentsUseCaseTest {
                 val result = useCase.execute()
 
                 // Then
-                assertEquals(0, result.page)
+                assertEquals(1, result.page)
                 assertEquals(20, result.size)
                 assertEquals(2, result.totalElements)
                 assertEquals(2, result.content.size)
@@ -61,15 +61,15 @@ class GetTournamentsUseCaseTest {
             runTest {
                 // Given
                 val now = Instant.now()
-                val tournaments = createLargeTournamentList(now)
+                val tournaments = createTournamentList(5, now)
 
                 coEvery { tournamentRepository.getAllTournaments() } returns tournaments
 
                 // When
-                val result = useCase.execute(page = 1, size = 3)
+                val result = useCase.execute(page = 2, size = 3)
 
                 // Then
-                assertEquals(1, result.page)
+                assertEquals(2, result.page)
                 assertEquals(3, result.size)
                 assertEquals(5, result.totalElements)
                 assertEquals(2, result.content.size) // Page 1 has 2 items (items 3-4 of 5 total)
@@ -78,8 +78,8 @@ class GetTournamentsUseCaseTest {
                 assertTrue(result.hasPrevious)
 
                 // Verify content is correctly paginated
-                assertEquals(3L, result.content[0].id)
-                assertEquals(4L, result.content[1].id)
+                assertEquals(4L, result.content[0].id)
+                assertEquals(5L, result.content[1].id)
 
                 coVerify(exactly = 1) { tournamentRepository.getAllTournaments() }
             }
@@ -105,8 +105,17 @@ class GetTournamentsUseCaseTest {
                             TournamentState.ONGOING,
                             now,
                             now.plus(1, ChronoUnit.DAYS),
-                            // Less than 100 attendees
-                            50,
+                            100,
+                            events =
+                                listOf(
+                                    createEvent(
+                                        1L,
+                                        "Event 1",
+                                        false,
+                                        10,
+                                        now.plus(1, ChronoUnit.HOURS),
+                                    ),
+                                ),
                         ),
                     )
 
@@ -116,7 +125,7 @@ class GetTournamentsUseCaseTest {
                 val result = useCase.execute()
 
                 // Then
-                assertEquals(0, result.page)
+                assertEquals(1, result.page)
                 assertEquals(20, result.size)
                 assertEquals(0, result.totalElements)
                 assertEquals(0, result.content.size)
@@ -137,7 +146,7 @@ class GetTournamentsUseCaseTest {
                 val result = useCase.execute()
 
                 // Then
-                assertEquals(0, result.page)
+                assertEquals(1, result.page)
                 assertEquals(20, result.size)
                 assertEquals(0, result.totalElements)
                 assertEquals(0, result.content.size)
@@ -153,7 +162,7 @@ class GetTournamentsUseCaseTest {
             runTest {
                 // Given
                 val now = Instant.now()
-                val tournaments = createTournamentList(now)
+                val tournaments = createTournamentList(2, now)
 
                 coEvery { tournamentRepository.getAllTournaments() } returns tournaments
 
@@ -177,15 +186,15 @@ class GetTournamentsUseCaseTest {
             runTest {
                 // Given
                 val now = Instant.now()
-                val tournaments = createLargeTournamentList(now)
+                val tournaments = createTournamentList(5, now)
 
                 coEvery { tournamentRepository.getAllTournaments() } returns tournaments
 
                 // When
-                val result = useCase.execute(page = 2, size = 1)
+                val result = useCase.execute(page = 3, size = 1)
 
                 // Then
-                assertEquals(2, result.page)
+                assertEquals(3, result.page)
                 assertEquals(1, result.size)
                 assertEquals(5, result.totalElements)
                 assertEquals(1, result.content.size)
@@ -193,8 +202,35 @@ class GetTournamentsUseCaseTest {
                 assertTrue(result.hasNext)
                 assertTrue(result.hasPrevious)
 
-                // Verify correct tournament is returned (3rd tournament, 0-indexed)
-                assertEquals(2L, result.content[0].id)
+                // Verify correct tournament is returned (3rd tournament)
+                assertEquals(3L, result.content[0].id)
+
+                coVerify(exactly = 1) { tournamentRepository.getAllTournaments() }
+            }
+
+        @Test
+        fun `should handle several tournaments per page`() =
+            runTest {
+                // Given
+                val now = Instant.now()
+                val tournaments = createTournamentList(20, now)
+
+                coEvery { tournamentRepository.getAllTournaments() } returns tournaments
+
+                // When
+                val result = useCase.execute(page = 3, size = 5)
+
+                // Then
+                assertEquals(3, result.page)
+                assertEquals(5, result.size)
+                assertEquals(20, result.totalElements)
+                assertEquals(5, result.content.size)
+                assertEquals(4, result.totalPages)
+                assertTrue(result.hasNext)
+                assertTrue(result.hasPrevious)
+
+                // Verify correct tournament is returned (11th tournament)
+                assertEquals(11L, result.content[0].id)
 
                 coVerify(exactly = 1) { tournamentRepository.getAllTournaments() }
             }
@@ -206,7 +242,7 @@ class GetTournamentsUseCaseTest {
                 val now = Instant.now()
                 val allTournaments =
                     listOf(
-                        // Should be included: ONGOING, future end date, >100 attendees
+                        // Should be included: ONGOING, future end date, >20 entrants
                         createTournament(
                             1L,
                             "Active Tournament 1",
@@ -215,7 +251,7 @@ class GetTournamentsUseCaseTest {
                             now.plus(1, ChronoUnit.DAYS),
                             150,
                         ),
-                        // Should be included: UPCOMING, future end date, >100 attendees
+                        // Should be included: UPCOMING, future end date, >20 entrants
                         createTournament(
                             2L,
                             "Upcoming Tournament",
@@ -242,16 +278,33 @@ class GetTournamentsUseCaseTest {
                             now.minus(1, ChronoUnit.HOURS),
                             180,
                         ),
-                        // Should be excluded: <100 attendees
+                        // Should be excluded: <20 entrants
                         createTournament(
                             5L,
                             "Small Tournament",
                             TournamentState.ONGOING,
                             now,
                             now.plus(1, ChronoUnit.DAYS),
-                            99,
+                            110,
+                            events =
+                                listOf(
+                                    createEvent(
+                                        1L,
+                                        "Event 1",
+                                        false,
+                                        10,
+                                        now.plus(1, ChronoUnit.HOURS),
+                                    ),
+                                    createEvent(
+                                        2L,
+                                        "Event 2",
+                                        true,
+                                        15,
+                                        now.plus(2, ChronoUnit.HOURS),
+                                    ),
+                                ),
                         ),
-                        // Should be excluded: <100 attendees
+                        // Should be excluded: no events
                         createTournament(
                             6L,
                             "Tiny Tournament",
@@ -259,6 +312,7 @@ class GetTournamentsUseCaseTest {
                             now,
                             now.plus(1, ChronoUnit.DAYS),
                             50,
+                            events = emptyList(),
                         ),
                     )
 
@@ -294,7 +348,18 @@ class GetTournamentsUseCaseTest {
                 runTest { useCase.execute(page = -1) }
             }
                 .also { exception ->
-                    assertEquals("Page must be non-negative", exception.message)
+                    assertEquals("page must be greater than 0", exception.message)
+                }
+        }
+
+        @Test
+        fun `should throw exception when page is zero`() {
+            // Given & When & Then
+            assertThrows(IllegalArgumentException::class.java) {
+                runTest { useCase.execute(page = 0) }
+            }
+                .also { exception ->
+                    assertEquals("page must be greater than 0", exception.message)
                 }
         }
 
@@ -305,7 +370,7 @@ class GetTournamentsUseCaseTest {
                 runTest { useCase.execute(size = 0) }
             }
                 .also { exception ->
-                    assertEquals("Size must be between 1 and 100", exception.message)
+                    assertEquals("size must be between 1 and 100", exception.message)
                 }
         }
 
@@ -316,7 +381,7 @@ class GetTournamentsUseCaseTest {
                 runTest { useCase.execute(size = 101) }
             }
                 .also { exception ->
-                    assertEquals("Size must be between 1 and 100", exception.message)
+                    assertEquals("size must be between 1 and 100", exception.message)
                 }
         }
 
@@ -331,19 +396,6 @@ class GetTournamentsUseCaseTest {
                 useCase.execute(size = 100)
 
                 coVerify(exactly = 2) { tournamentRepository.getAllTournaments() }
-            }
-
-        @Test
-        fun `should accept zero page value`() =
-            runTest {
-                // Given
-                coEvery { tournamentRepository.getAllTournaments() } returns emptyList()
-
-                // When & Then - should not throw exception
-                val result = useCase.execute(page = 0)
-
-                assertEquals(0, result.page)
-                coVerify(exactly = 1) { tournamentRepository.getAllTournaments() }
             }
     }
 
@@ -443,27 +495,17 @@ class GetTournamentsUseCaseTest {
         @Test
         fun `should maintain correct pagination metadata for partial last page`() =
             runTest {
-                // Given: 7 tournaments, requesting page 2 with size 3
+                // Given: 7 tournaments, requesting page 3 with size 3
                 val now = Instant.now()
-                val tournaments =
-                    (0L..6L).map { id ->
-                        createTournament(
-                            id,
-                            "Tournament $id",
-                            TournamentState.ONGOING,
-                            now,
-                            now.plus(1, ChronoUnit.DAYS),
-                            150,
-                        )
-                    }
+                val tournaments = createTournamentList(7, now)
 
                 coEvery { tournamentRepository.getAllTournaments() } returns tournaments
 
                 // When
-                val result = useCase.execute(page = 2, size = 3)
+                val result = useCase.execute(page = 3, size = 3)
 
                 // Then
-                assertEquals(2, result.page)
+                assertEquals(3, result.page)
                 assertEquals(3, result.size)
                 assertEquals(7, result.totalElements)
                 assertEquals(1, result.content.size) // Last page has only 1 item
@@ -472,7 +514,7 @@ class GetTournamentsUseCaseTest {
                 assertTrue(result.hasPrevious)
 
                 // Verify correct tournament is returned (7th tournament, 0-indexed as 6)
-                assertEquals(6L, result.content[0].id)
+                assertEquals(7L, result.content[0].id)
 
                 coVerify(exactly = 1) { tournamentRepository.getAllTournaments() }
             }
@@ -498,7 +540,7 @@ class GetTournamentsUseCaseTest {
             runTest {
                 // Given
                 val now = Instant.now()
-                val tournaments = createTournamentList(now)
+                val tournaments = createTournamentList(2, now)
 
                 coEvery { tournamentRepository.getAllTournaments() } returns tournaments
 
@@ -520,6 +562,7 @@ class GetTournamentsUseCaseTest {
         startAt: Instant,
         endAt: Instant,
         numAttendees: Int,
+        events: List<Event> = createEventList(2, startAt),
     ): Tournament {
         return Tournament(
             id = id,
@@ -529,40 +572,53 @@ class GetTournamentsUseCaseTest {
             state = state,
             startAt = startAt,
             endAt = endAt,
-            events = emptyList(),
+            events = events,
         )
     }
 
-    private fun createTournamentList(now: Instant): List<Tournament> {
-        return listOf(
+    private fun createTournamentList(
+        numTournaments: Int,
+        now: Instant,
+    ): List<Tournament> {
+        return (1..numTournaments).map { i ->
             createTournament(
-                1L,
-                "Tournament 1",
-                TournamentState.ONGOING,
-                now,
-                now.plus(1, ChronoUnit.DAYS),
-                150,
-            ),
-            createTournament(
-                2L,
-                "Tournament 2",
-                TournamentState.UPCOMING,
-                now.plus(1, ChronoUnit.HOURS),
-                now.plus(2, ChronoUnit.DAYS),
-                200,
-            ),
+                id = i.toLong(),
+                name = "Tournament $i",
+                state = TournamentState.ONGOING,
+                startAt = now.plus(i.toLong(), ChronoUnit.DAYS),
+                endAt = now.plus(i.toLong() + 1, ChronoUnit.DAYS),
+                numAttendees = 100,
+            )
+        }
+    }
+
+    private fun createEvent(
+        id: Long,
+        name: String,
+        isOnline: Boolean,
+        numEntrants: Int,
+        startAt: Instant,
+    ): Event {
+        return Event(
+            id = id,
+            name = name,
+            isOnline = isOnline,
+            numEntrants = numEntrants,
+            startAt = startAt,
         )
     }
 
-    private fun createLargeTournamentList(now: Instant): List<Tournament> {
-        return (0L..4L).map { id ->
-            createTournament(
-                id,
-                "Tournament $id",
-                TournamentState.ONGOING,
-                now,
-                now.plus(1, ChronoUnit.DAYS),
-                150,
+    private fun createEventList(
+        numEvents: Int,
+        now: Instant,
+    ): List<Event> {
+        return (1..numEvents).map { i ->
+            createEvent(
+                id = i.toLong(),
+                name = "Event $i",
+                isOnline = i % 2 == 0,
+                numEntrants = i * 100,
+                startAt = now.plus(i.toLong(), ChronoUnit.HOURS),
             )
         }
     }

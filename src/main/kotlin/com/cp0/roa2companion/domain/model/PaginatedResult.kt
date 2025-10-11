@@ -11,6 +11,6 @@ data class PaginatedResult<T>(
     val totalElements: Long,
 ) {
     val totalPages: Int = if (size > 0) ((totalElements + size - 1) / size).toInt() else 1
-    val hasNext: Boolean = page < totalPages - 1
-    val hasPrevious: Boolean = page > 0
+    val hasNext: Boolean = page < totalPages
+    val hasPrevious: Boolean = page > 1
 }

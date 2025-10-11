@@ -95,10 +95,6 @@ test: ## Run all tests
 	@printf "$(BLUE)🧪 Running tests...$(RESET)\n"
 	./mvnw test -DtrimStackTrace=true -DtestFailureIgnore=false -Dsurefire.printSummary=true
 
-test-integration: ## Run integration tests
-	@printf "$(BLUE)🧪 Running integration tests...$(RESET)\n"
-	./mvnw test -Dtest="*IntegrationTest"
-
 ##@ Code Quality
 format: ## Apply code formatting with Spotless
 	@printf "$(BLUE)🔧 Running code formatting...$(RESET)\n"
