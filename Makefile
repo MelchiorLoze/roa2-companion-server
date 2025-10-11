@@ -27,8 +27,8 @@ help: ## Display this help message
 	@echo ""
 	@printf "$(YELLOW)📋 Available profiles:$(RESET) dev, prod\n"
 	@printf "$(YELLOW)🌐 Available endpoints:$(RESET)\n"
-	@echo "   GET /api/health      - Health check"
-	@echo "   GET /api/tournaments - Tournament data"
+	@echo "   GET /api/v1/health      - Health check"
+	@echo "   GET /api/v1/tournaments - Tournament data"
 
 ##@ Development Setup
 dev-setup: env-check install-pre-commit format ## Setup development environment
