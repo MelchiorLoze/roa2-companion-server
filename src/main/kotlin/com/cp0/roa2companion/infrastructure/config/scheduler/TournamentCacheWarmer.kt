@@ -5,6 +5,7 @@ import kotlinx.coroutines.runBlocking
 import org.slf4j.LoggerFactory
 import org.springframework.cache.CacheManager
 import org.springframework.cache.get
+import org.springframework.context.annotation.Profile
 import org.springframework.scheduling.annotation.Scheduled
 import org.springframework.stereotype.Component
 
@@ -14,6 +15,7 @@ private const val REFRESH_RATE = 3 * 60 * 60 * 1000L // 3 hours in milliseconds
  * Scheduled cache warming service to keep tournament data fresh This ensures data is pre-loaded and
  * external API rate limits are respected
  */
+@Profile("dev", "prod")
 @Component
 class TournamentCacheWarmer(
     private val tournamentRepository: TournamentRepository,
