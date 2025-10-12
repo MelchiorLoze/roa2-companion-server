@@ -29,24 +29,25 @@ class TournamentMapperTest {
                 id = 123,
                 name = "Test Tournament",
                 slug = "test-tournament",
+                countryCode = "US",
+                hasOfflineEvents = true,
                 numAttendees = 50,
                 state = TournamentDtoState.ACTIVE,
                 startAt = today.epochSecond,
                 endAt = tomorrow.epochSecond,
+                images =
+                    listOf(
+                        ImageDto(
+                            url = "https://example.com/image.png",
+                        ),
+                    ),
                 events =
                     listOf(
                         EventDto(
                             id = 1L,
                             name = "Test Event",
-                            isOnline = false,
                             numEntrants = 25,
                             startAt = today.epochSecond,
-                        ),
-                    ),
-                images =
-                    listOf(
-                        ImageDto(
-                            url = "https://example.com/image.png",
                         ),
                     ),
             )
@@ -58,6 +59,8 @@ class TournamentMapperTest {
         assertEquals(123, result.id)
         assertEquals("Test Tournament", result.name)
         assertEquals("test-tournament", result.slug)
+        assertEquals("US", result.countryCode?.alpha2)
+        assertEquals(false, result.isOnline)
         assertEquals(50, result.numAttendees)
         assertEquals(TournamentState.ONGOING, result.state)
         assertEquals(today.truncatedTo(ChronoUnit.SECONDS), result.startAt)
@@ -65,7 +68,6 @@ class TournamentMapperTest {
         assertEquals(1, result.events.size)
         assertEquals(1L, result.events[0].id)
         assertEquals("Test Event", result.events[0].name)
-        assertEquals(false, result.events[0].isOnline)
         assertEquals(25, result.events[0].numEntrants)
         assertEquals(today.truncatedTo(ChronoUnit.SECONDS), result.events[0].startAt)
         assertEquals("https://example.com/image.png", result.imageUrl.toString())
@@ -79,12 +81,14 @@ class TournamentMapperTest {
                 id = 123,
                 name = "Test Tournament",
                 slug = "test-tournament",
+                countryCode = null,
+                hasOfflineEvents = false,
                 numAttendees = 0,
                 state = TournamentDtoState.CREATED,
                 startAt = 1672531200,
                 endAt = 1672617600,
-                events = emptyList(),
                 images = emptyList(),
+                events = emptyList(),
             )
 
         // When
@@ -113,12 +117,14 @@ class TournamentMapperTest {
                     id = 1,
                     name = "Test",
                     slug = "test",
+                    countryCode = "US",
+                    hasOfflineEvents = false,
                     numAttendees = 0,
                     state = stateValue,
                     startAt = 1672531200,
                     endAt = 1672617600,
-                    events = emptyList(),
                     images = emptyList(),
+                    events = emptyList(),
                 )
 
             // When
@@ -138,16 +144,18 @@ class TournamentMapperTest {
                 id = 1,
                 name = "Multi-Event Tournament",
                 slug = "multi-event",
+                countryCode = "FR",
+                hasOfflineEvents = false,
                 numAttendees = 100,
                 state = TournamentDtoState.ACTIVE,
                 startAt = startTime,
                 endAt = startTime + 86400,
+                images = emptyList(),
                 events =
                     listOf(
-                        EventDto(1L, "Event 1", false, 32, startTime),
-                        EventDto(2L, "Event 2", true, 64, startTime + 3600),
+                        EventDto(1L, "Event 1", 32, startTime),
+                        EventDto(2L, "Event 2", 64, startTime + 3600),
                     ),
-                images = emptyList(),
             )
 
         // When
@@ -156,10 +164,8 @@ class TournamentMapperTest {
         // Then
         assertEquals(2, result.events.size)
         assertEquals("Event 1", result.events[0].name)
-        assertEquals(false, result.events[0].isOnline)
         assertEquals(32, result.events[0].numEntrants)
         assertEquals("Event 2", result.events[1].name)
-        assertEquals(true, result.events[1].isOnline)
         assertEquals(64, result.events[1].numEntrants)
     }
 
@@ -171,12 +177,14 @@ class TournamentMapperTest {
                 id = 1,
                 name = "Tournament: Special & Characters [2024]",
                 slug = "tournament-special-characters-2024",
+                countryCode = "JP",
+                hasOfflineEvents = true,
                 numAttendees = 50,
                 state = TournamentDtoState.CREATED,
                 startAt = 1672531200,
                 endAt = 1672617600,
-                events = emptyList(),
                 images = emptyList(),
+                events = emptyList(),
             )
 
         // When

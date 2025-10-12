@@ -65,19 +65,20 @@ class StartGgClient(
                         id
                         name
                         slug
+                        countryCode
+                        hasOfflineEvents
                         numAttendees
                         state
                         startAt
                         endAt
+                        images(type: "profile") {
+                            url
+                        }
                         events(filter: { videogameId: [$START_GG_GAME_ID] }) {
                             id
                             name
                             startAt
-                            isOnline
                             numEntrants
-                        }
-                        images(type: "profile") {
-                            url
                         }
                     }
                 }

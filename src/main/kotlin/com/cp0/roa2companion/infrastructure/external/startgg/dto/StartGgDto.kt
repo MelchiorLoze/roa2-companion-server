@@ -20,12 +20,14 @@ data class TournamentDto(
     val id: Long,
     val name: String,
     val slug: String,
+    @JsonProperty("countryCode") val countryCode: String?,
+    @JsonProperty("hasOfflineEvents") val hasOfflineEvents: Boolean,
     @JsonProperty("numAttendees") val numAttendees: Int,
     val state: TournamentDtoState,
     @JsonProperty("startAt") val startAt: Long,
     @JsonProperty("endAt") val endAt: Long,
-    val events: List<EventDto>,
     val images: List<ImageDto>,
+    val events: List<EventDto>,
 )
 
 enum class TournamentDtoState(val value: Int) {
@@ -40,7 +42,6 @@ enum class TournamentDtoState(val value: Int) {
 data class EventDto(
     val id: Long,
     val name: String,
-    @JsonProperty("isOnline") val isOnline: Boolean,
     @JsonProperty("numEntrants") val numEntrants: Int,
     @JsonProperty("startAt") val startAt: Long,
 )

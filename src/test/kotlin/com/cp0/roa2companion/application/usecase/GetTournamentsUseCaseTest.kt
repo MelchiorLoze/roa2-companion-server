@@ -111,7 +111,6 @@ class GetTournamentsUseCaseTest {
                                     createEvent(
                                         1L,
                                         "Event 1",
-                                        false,
                                         10,
                                         now.plus(1, ChronoUnit.HOURS),
                                     ),
@@ -291,14 +290,12 @@ class GetTournamentsUseCaseTest {
                                     createEvent(
                                         1L,
                                         "Event 1",
-                                        false,
                                         10,
                                         now.plus(1, ChronoUnit.HOURS),
                                     ),
                                     createEvent(
                                         2L,
                                         "Event 2",
-                                        true,
                                         15,
                                         now.plus(2, ChronoUnit.HOURS),
                                     ),
@@ -452,14 +449,12 @@ class GetTournamentsUseCaseTest {
                         Event(
                             id = 1L,
                             name = "Singles Event",
-                            isOnline = false,
                             numEntrants = 64,
                             startAt = now.plus(1, ChronoUnit.HOURS),
                         ),
                         Event(
                             id = 2L,
                             name = "Doubles Event",
-                            isOnline = true,
                             numEntrants = 32,
                             startAt = now.plus(2, ChronoUnit.HOURS),
                         ),
@@ -470,6 +465,8 @@ class GetTournamentsUseCaseTest {
                         id = 1L,
                         name = "Tournament with Events",
                         slug = "tournament-with-events",
+                        countryCode = null,
+                        isOnline = false,
                         numAttendees = 150,
                         state = TournamentState.UPCOMING,
                         startAt = now.plus(1, ChronoUnit.HOURS),
@@ -568,6 +565,8 @@ class GetTournamentsUseCaseTest {
             id = id,
             name = name,
             slug = name.lowercase().replace(" ", "-"),
+            countryCode = null,
+            isOnline = false,
             numAttendees = numAttendees,
             state = state,
             startAt = startAt,
@@ -595,14 +594,12 @@ class GetTournamentsUseCaseTest {
     private fun createEvent(
         id: Long,
         name: String,
-        isOnline: Boolean,
         numEntrants: Int,
         startAt: Instant,
     ): Event {
         return Event(
             id = id,
             name = name,
-            isOnline = isOnline,
             numEntrants = numEntrants,
             startAt = startAt,
         )
@@ -616,7 +613,6 @@ class GetTournamentsUseCaseTest {
             createEvent(
                 id = i.toLong(),
                 name = "Event $i",
-                isOnline = i % 2 == 0,
                 numEntrants = i * 100,
                 startAt = now.plus(i.toLong(), ChronoUnit.HOURS),
             )

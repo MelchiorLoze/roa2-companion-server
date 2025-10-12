@@ -12,6 +12,7 @@ import com.cp0.roa2companion.infrastructure.external.startgg.dto.TournamentDtoSt
 import com.cp0.roa2companion.infrastructure.external.startgg.dto.TournamentsContainer
 import com.cp0.roa2companion.infrastructure.external.startgg.dto.TournamentsData
 import com.cp0.roa2companion.infrastructure.external.startgg.mapper.TournamentMapper
+import com.neovisionaries.i18n.CountryCode
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -296,8 +297,8 @@ class TournamentRepositoryImplTest {
                 val now = Instant.now()
                 val tournament1Events =
                     listOf(
-                        Event(1L, "Singles", false, 64, now),
-                        Event(2L, "Doubles", true, 32, now.plus(1, ChronoUnit.HOURS)),
+                        Event(1L, "Singles", 64, now),
+                        Event(2L, "Doubles", 32, now.plus(1, ChronoUnit.HOURS)),
                     )
 
                 val tournamentDto =
@@ -605,11 +606,10 @@ class TournamentRepositoryImplTest {
         val events =
             if (includeEvents) {
                 listOf(
-                    EventDto(id * 10 + 1, "Singles", false, 64, startAt.epochSecond),
+                    EventDto(id * 10 + 1, "Singles", 64, startAt.epochSecond),
                     EventDto(
                         id * 10 + 2,
                         "Doubles",
-                        true,
                         32,
                         startAt.plus(1, ChronoUnit.HOURS).epochSecond,
                     ),
@@ -629,12 +629,14 @@ class TournamentRepositoryImplTest {
             id = id,
             name = name,
             slug = name.lowercase().replace(" ", "-"),
+            countryCode = "US",
+            hasOfflineEvents = true,
             numAttendees = numAttendees,
             state = state,
             startAt = startAt.epochSecond,
             endAt = endAt.epochSecond,
-            events = events,
             images = images,
+            events = events,
         )
     }
 
@@ -669,12 +671,14 @@ class TournamentRepositoryImplTest {
             id = id,
             name = name,
             slug = name.lowercase().replace(" ", "-"),
+            imageUrl = imageUrl,
+            countryCode = CountryCode.US,
+            isOnline = false,
             numAttendees = numAttendees,
             state = state,
             startAt = startAt,
             endAt = endAt,
             events = events,
-            imageUrl = imageUrl,
         )
     }
 

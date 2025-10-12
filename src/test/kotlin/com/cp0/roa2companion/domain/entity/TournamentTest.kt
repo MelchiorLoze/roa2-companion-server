@@ -1,5 +1,6 @@
 package com.cp0.roa2companion.domain.entity
 
+import com.neovisionaries.i18n.CountryCode
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
 import java.time.Instant
@@ -12,6 +13,8 @@ class TournamentTest {
         val id = 123L
         val name = "Test Tournament"
         val slug = "test-tournament"
+        val countryCode = CountryCode.US
+        val isOnline = false
         val numAttendees = 50
         val state = TournamentState.ONGOING
         val startAt = Instant.now()
@@ -21,14 +24,26 @@ class TournamentTest {
                 Event(
                     id = 1L,
                     name = "Test Event",
-                    isOnline = false,
                     numEntrants = 25,
                     startAt = startAt,
                 ),
             )
 
         // When
-        val tournament = Tournament(id, name, slug, numAttendees, state, startAt, endAt, events)
+        val tournament =
+            Tournament(
+                id,
+                name,
+                slug,
+                null,
+                countryCode,
+                isOnline,
+                numAttendees,
+                state,
+                startAt,
+                endAt,
+                events,
+            )
 
         // Then
         assertEquals(id, tournament.id)
@@ -49,6 +64,8 @@ class TournamentTest {
                 id = 123L,
                 name = "Test Tournament",
                 slug = "test-tournament",
+                countryCode = null,
+                isOnline = true,
                 numAttendees = 0,
                 state = TournamentState.UPCOMING,
                 startAt = Instant.now(),
@@ -77,17 +94,15 @@ class TournamentTest {
         // Given
         val id = 1L
         val name = "Test Event"
-        val isOnline = true
         val numEntrants = 32
         val startAt = Instant.now()
 
         // When
-        val event = Event(id, name, isOnline, numEntrants, startAt)
+        val event = Event(id, name, numEntrants, startAt)
 
         // Then
         assertEquals(id, event.id)
         assertEquals(name, event.name)
-        assertEquals(isOnline, event.isOnline)
         assertEquals(numEntrants, event.numEntrants)
         assertEquals(startAt, event.startAt)
     }
@@ -97,13 +112,16 @@ class TournamentTest {
         // Given
         val startAt = Instant.now()
         val endAt = startAt.plus(1, ChronoUnit.DAYS)
-        val events = listOf(Event(1L, "Event 1", false, 16, startAt))
+        val events = listOf(Event(1L, "Event 1", 16, startAt))
 
         val tournament1 =
             Tournament(
                 1L,
                 "Tournament",
                 "tournament",
+                null,
+                CountryCode.US,
+                true,
                 100,
                 TournamentState.ONGOING,
                 startAt,
@@ -115,6 +133,9 @@ class TournamentTest {
                 1L,
                 "Tournament",
                 "tournament",
+                null,
+                CountryCode.US,
+                true,
                 100,
                 TournamentState.ONGOING,
                 startAt,
@@ -126,6 +147,9 @@ class TournamentTest {
                 2L,
                 "Tournament",
                 "tournament",
+                null,
+                CountryCode.US,
+                true,
                 100,
                 TournamentState.ONGOING,
                 startAt,
@@ -143,9 +167,9 @@ class TournamentTest {
     fun `should support event equality and hashcode`() {
         // Given
         val startAt = Instant.now()
-        val event1 = Event(1L, "Event", true, 32, startAt)
-        val event2 = Event(1L, "Event", true, 32, startAt)
-        val event3 = Event(2L, "Event", true, 32, startAt)
+        val event1 = Event(1L, "Event", 32, startAt)
+        val event2 = Event(1L, "Event", 32, startAt)
+        val event3 = Event(2L, "Event", 32, startAt)
 
         // When & Then
         assertEquals(event1, event2)

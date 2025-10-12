@@ -1,5 +1,6 @@
 package com.cp0.roa2companion.domain.entity
 
+import com.neovisionaries.i18n.CountryCode
 import java.net.URL
 import java.time.Instant
 
@@ -8,12 +9,14 @@ data class Tournament(
     val id: Long,
     val name: String,
     val slug: String,
+    val imageUrl: URL? = null,
+    val countryCode: CountryCode?,
+    val isOnline: Boolean,
     val numAttendees: Int,
     val state: TournamentState,
     val startAt: Instant,
     val endAt: Instant,
     val events: List<Event>,
-    val imageUrl: URL? = null,
 )
 
 enum class TournamentState {
@@ -25,7 +28,6 @@ enum class TournamentState {
 data class Event(
     val id: Long,
     val name: String,
-    val isOnline: Boolean,
     val numEntrants: Int,
     val startAt: Instant,
 )

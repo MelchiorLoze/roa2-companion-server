@@ -19,7 +19,7 @@ class TournamentController(
 ) {
     @GetMapping
     fun getTournaments(
-        @RequestParam(defaultValue = "0") page: Int,
+        @RequestParam(defaultValue = "1") page: Int,
         @RequestParam(defaultValue = "20") size: Int,
     ): ResponseEntity<PaginatedResult<Tournament>> =
         runBlocking {
