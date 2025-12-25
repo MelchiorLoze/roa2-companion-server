@@ -8,7 +8,6 @@ import com.cp0.roa2companion.infrastructure.external.startgg.dto.EventDto
 import com.cp0.roa2companion.infrastructure.external.startgg.dto.ImageDto
 import com.cp0.roa2companion.infrastructure.external.startgg.dto.StartGgResponse
 import com.cp0.roa2companion.infrastructure.external.startgg.dto.TournamentDto
-import com.cp0.roa2companion.infrastructure.external.startgg.dto.TournamentDtoState
 import com.cp0.roa2companion.infrastructure.external.startgg.dto.TournamentsContainer
 import com.cp0.roa2companion.infrastructure.external.startgg.dto.TournamentsData
 import com.cp0.roa2companion.infrastructure.external.startgg.mapper.TournamentMapper
@@ -208,33 +207,34 @@ class TournamentRepositoryImplTest {
         fun `should handle tournaments with different states and properties`() =
             runTest {
                 // Given
-                val now = Instant.now()
-                val tomorrow = now.plus(1, ChronoUnit.DAYS)
+                val upcomingStartAt = Instant.now().plus(5, ChronoUnit.DAYS)
+                val upcomingEndAt = upcomingStartAt.plus(2, ChronoUnit.DAYS)
+                val ongoingStartAt = Instant.now().minus(1, ChronoUnit.DAYS)
+                val ongoingEndAt = ongoingStartAt.plus(3, ChronoUnit.DAYS)
+                val completedStartAt = Instant.now().minus(10, ChronoUnit.DAYS)
+                val completedEndAt = completedStartAt.plus(2, ChronoUnit.DAYS)
 
                 val tournamentDtos =
                     listOf(
                         createTournamentDto(
                             1L,
                             "Active Tournament",
-                            TournamentDtoState.ACTIVE,
-                            now,
-                            tomorrow,
+                            upcomingStartAt,
+                            upcomingEndAt,
                             150,
                         ),
                         createTournamentDto(
                             2L,
                             "Upcoming Tournament",
-                            TournamentDtoState.CREATED,
-                            now,
-                            tomorrow,
+                            upcomingStartAt,
+                            upcomingEndAt,
                             200,
                         ),
                         createTournamentDto(
                             3L,
                             "Completed Tournament",
-                            TournamentDtoState.COMPLETED,
-                            now,
-                            tomorrow,
+                            completedStartAt,
+                            completedEndAt,
                             100,
                         ),
                     )
@@ -247,24 +247,24 @@ class TournamentRepositoryImplTest {
                             1L,
                             "Active Tournament",
                             TournamentState.ONGOING,
-                            now,
-                            tomorrow,
+                            ongoingStartAt,
+                            ongoingEndAt,
                             150,
                         ),
                         createTournament(
                             2L,
                             "Upcoming Tournament",
                             TournamentState.UPCOMING,
-                            now,
-                            tomorrow,
+                            upcomingStartAt,
+                            upcomingEndAt,
                             200,
                         ),
                         createTournament(
                             3L,
                             "Completed Tournament",
                             TournamentState.COMPLETED,
-                            now,
-                            tomorrow,
+                            completedStartAt,
+                            completedEndAt,
                             100,
                         ),
                     )
@@ -305,7 +305,6 @@ class TournamentRepositoryImplTest {
                     createTournamentDto(
                         id = 1L,
                         name = "Tournament with Events",
-                        state = TournamentDtoState.ACTIVE,
                         startAt = now,
                         endAt = now.plus(1, ChronoUnit.DAYS),
                         numAttendees = 150,
@@ -372,7 +371,6 @@ class TournamentRepositoryImplTest {
                     createTournamentDto(
                         1L,
                         "Test Tournament",
-                        TournamentDtoState.ACTIVE,
                         now,
                         now.plus(1, ChronoUnit.DAYS),
                         100,
@@ -522,7 +520,6 @@ class TournamentRepositoryImplTest {
                     createTournamentDto(
                         1L,
                         "Test",
-                        TournamentDtoState.ACTIVE,
                         now,
                         now.plus(1, ChronoUnit.DAYS),
                         100,
@@ -596,7 +593,6 @@ class TournamentRepositoryImplTest {
     private fun createTournamentDto(
         id: Long,
         name: String,
-        state: TournamentDtoState,
         startAt: Instant,
         endAt: Instant,
         numAttendees: Int,
@@ -632,7 +628,6 @@ class TournamentRepositoryImplTest {
             countryCode = "US",
             hasOfflineEvents = true,
             numAttendees = numAttendees,
-            state = state,
             startAt = startAt.epochSecond,
             endAt = endAt.epochSecond,
             images = images,
@@ -649,7 +644,6 @@ class TournamentRepositoryImplTest {
             createTournamentDto(
                 id = startingId + index,
                 name = "Tournament ${startingId + index}",
-                state = TournamentDtoState.ACTIVE,
                 startAt = baseTime,
                 endAt = baseTime.plus(1, ChronoUnit.DAYS),
                 numAttendees = 100 + index,

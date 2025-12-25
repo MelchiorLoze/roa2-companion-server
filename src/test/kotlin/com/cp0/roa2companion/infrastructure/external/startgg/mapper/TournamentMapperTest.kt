@@ -4,7 +4,6 @@ import com.cp0.roa2companion.domain.entity.TournamentState
 import com.cp0.roa2companion.infrastructure.external.startgg.dto.EventDto
 import com.cp0.roa2companion.infrastructure.external.startgg.dto.ImageDto
 import com.cp0.roa2companion.infrastructure.external.startgg.dto.TournamentDto
-import com.cp0.roa2companion.infrastructure.external.startgg.dto.TournamentDtoState
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -32,7 +31,6 @@ class TournamentMapperTest {
                 countryCode = "US",
                 hasOfflineEvents = true,
                 numAttendees = 50,
-                state = TournamentDtoState.ACTIVE,
                 startAt = today.epochSecond,
                 endAt = tomorrow.epochSecond,
                 images =
@@ -76,7 +74,9 @@ class TournamentMapperTest {
     @Test
     fun `should map tournament dto with zero attendees`() {
         // Given
-        val dto =
+        var now = Instant.now()
+        var tomorrow = now.plus(1, ChronoUnit.DAYS)
+        var dto =
             TournamentDto(
                 id = 123,
                 name = "Test Tournament",
@@ -84,9 +84,8 @@ class TournamentMapperTest {
                 countryCode = null,
                 hasOfflineEvents = false,
                 numAttendees = 0,
-                state = TournamentDtoState.CREATED,
-                startAt = 1672531200,
-                endAt = 1672617600,
+                startAt = now.epochSecond,
+                endAt = tomorrow.epochSecond,
                 images = emptyList(),
                 events = emptyList(),
             )
@@ -96,43 +95,8 @@ class TournamentMapperTest {
 
         // Then
         assertEquals(0, result.numAttendees)
-        assertEquals(TournamentState.UPCOMING, result.state)
+        assertEquals(TournamentState.ONGOING, result.state)
         assertTrue(result.events.isEmpty())
-    }
-
-    @Test
-    fun `should map all tournament states correctly`() {
-        // Test all known states
-        val testCases =
-            mapOf(
-                TournamentDtoState.CREATED to TournamentState.UPCOMING,
-                TournamentDtoState.ACTIVE to TournamentState.ONGOING,
-                TournamentDtoState.COMPLETED to TournamentState.COMPLETED,
-            )
-
-        testCases.forEach { (stateValue, expectedState) ->
-            // Given
-            val dto =
-                TournamentDto(
-                    id = 1,
-                    name = "Test",
-                    slug = "test",
-                    countryCode = "US",
-                    hasOfflineEvents = false,
-                    numAttendees = 0,
-                    state = stateValue,
-                    startAt = 1672531200,
-                    endAt = 1672617600,
-                    images = emptyList(),
-                    events = emptyList(),
-                )
-
-            // When
-            val result = mapper.toDomain(dto)
-
-            // Then
-            assertEquals(expectedState, result.state, "State mapping failed for value: $stateValue")
-        }
     }
 
     @Test
@@ -147,7 +111,6 @@ class TournamentMapperTest {
                 countryCode = "FR",
                 hasOfflineEvents = false,
                 numAttendees = 100,
-                state = TournamentDtoState.ACTIVE,
                 startAt = startTime,
                 endAt = startTime + 86400,
                 images = emptyList(),
@@ -180,7 +143,6 @@ class TournamentMapperTest {
                 countryCode = "JP",
                 hasOfflineEvents = true,
                 numAttendees = 50,
-                state = TournamentDtoState.CREATED,
                 startAt = 1672531200,
                 endAt = 1672617600,
                 images = emptyList(),
@@ -193,5 +155,83 @@ class TournamentMapperTest {
         // Then
         assertEquals("Tournament: Special & Characters [2024]", result.name)
         assertEquals("tournament-special-characters-2024", result.slug)
+    }
+
+    @Test
+    fun `should handle tournament in the future as UPCOMING`() {
+        // Given
+        val futureStart = Instant.now().plus(7, ChronoUnit.DAYS)
+        val futureEnd = futureStart.plus(2, ChronoUnit.DAYS)
+        val dto =
+            TournamentDto(
+                id = 1,
+                name = "Future Tournament",
+                slug = "future-tournament",
+                countryCode = "US",
+                hasOfflineEvents = true,
+                numAttendees = 100,
+                startAt = futureStart.epochSecond,
+                endAt = futureEnd.epochSecond,
+                images = emptyList(),
+                events = emptyList(),
+            )
+
+        // When
+        val result = mapper.toDomain(dto)
+
+        // Then
+        assertEquals(TournamentState.UPCOMING, result.state)
+    }
+
+    @Test
+    fun `should handle tournament that is ongoing as ONGOING`() {
+        // Given
+        val ongoingStart = Instant.now().minus(1, ChronoUnit.DAYS)
+        val ongoingEnd = ongoingStart.plus(2, ChronoUnit.DAYS)
+        val dto =
+            TournamentDto(
+                id = 1,
+                name = "Ongoing Tournament",
+                slug = "ongoing-tournament",
+                countryCode = "US",
+                hasOfflineEvents = true,
+                numAttendees = 100,
+                startAt = ongoingStart.epochSecond,
+                endAt = ongoingEnd.epochSecond,
+                images = emptyList(),
+                events = emptyList(),
+            )
+
+        // When
+        val result = mapper.toDomain(dto)
+
+        // Then
+        assertEquals(TournamentState.ONGOING, result.state)
+    }
+
+    @Test
+    fun `should handle tournament that has ended as COMPLETED`() {
+        // Given
+        val pastStart = Instant.now().minus(10, ChronoUnit.DAYS)
+        val pastEnd = pastStart.plus(2, ChronoUnit.DAYS)
+        val dto =
+            TournamentDto(
+                id = 1,
+                name = "Past Tournament",
+                slug = "past-tournament",
+                countryCode = "US",
+                hasOfflineEvents = true,
+                numAttendees = 100,
+                startAt = pastStart.epochSecond,
+                endAt = pastEnd.epochSecond,
+                images = emptyList(),
+                events = emptyList(),
+            )
+
+        // When
+        val result = mapper.toDomain(dto)
+
+        // Then
+        assertEquals(TournamentState.COMPLETED, result.state)
     }
 }

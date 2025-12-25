@@ -5,7 +5,6 @@ import com.cp0.roa2companion.domain.entity.TournamentState
 import com.cp0.roa2companion.domain.model.PaginatedResult
 import com.cp0.roa2companion.domain.repository.TournamentRepository
 import org.springframework.stereotype.Service
-import java.time.Instant
 
 private const val MIN_ENTRANTS = 20
 
@@ -48,7 +47,6 @@ class GetTournamentsUseCase(
             tournament.state == TournamentState.ONGOING ||
                 tournament.state == TournamentState.UPCOMING
         ) &&
-            tournament.endAt.isAfter(Instant.now()) &&
             tournament.events.any { it.numEntrants >= MIN_ENTRANTS }
     }
 }

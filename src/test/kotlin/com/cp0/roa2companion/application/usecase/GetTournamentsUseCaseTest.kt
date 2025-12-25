@@ -268,15 +268,6 @@ class GetTournamentsUseCaseTest {
                             now.plus(1, ChronoUnit.DAYS),
                             250,
                         ),
-                        // Should be excluded: past end date
-                        createTournament(
-                            4L,
-                            "Past Tournament",
-                            TournamentState.ONGOING,
-                            now.minus(2, ChronoUnit.DAYS),
-                            now.minus(1, ChronoUnit.HOURS),
-                            180,
-                        ),
                         // Should be excluded: <20 entrants
                         createTournament(
                             5L,
@@ -399,46 +390,6 @@ class GetTournamentsUseCaseTest {
     @Nested
     @DisplayName("edge cases")
     inner class EdgeCases {
-        @Test
-        fun `should handle tournaments with exact boundary conditions`() =
-            runTest {
-                // Given
-                val now = Instant.now()
-                val boundaryTournaments =
-                    listOf(
-                        // Tournament ending exactly now (should be excluded - not isAfter now)
-                        createTournament(
-                            1L,
-                            "Ending Now",
-                            TournamentState.ONGOING,
-                            now.minus(1, ChronoUnit.HOURS),
-                            now,
-                            101,
-                        ),
-                        // Tournament with exactly 101 attendees and future end (should be
-                        // included)
-                        createTournament(
-                            2L,
-                            "Min Attendees",
-                            TournamentState.ONGOING,
-                            now,
-                            now.plus(1, ChronoUnit.HOURS),
-                            101,
-                        ),
-                    )
-
-                coEvery { tournamentRepository.getAllTournaments() } returns boundaryTournaments
-
-                // When
-                val result = useCase.execute()
-
-                // Then
-                assertEquals(1, result.totalElements)
-                assertEquals(2L, result.content[0].id)
-
-                coVerify(exactly = 1) { tournamentRepository.getAllTournaments() }
-            }
-
         @Test
         fun `should handle tournaments with events`() =
             runTest {

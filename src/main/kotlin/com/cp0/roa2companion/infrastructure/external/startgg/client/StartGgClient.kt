@@ -68,7 +68,6 @@ class StartGgClient(
                         countryCode
                         hasOfflineEvents
                         numAttendees
-                        state
                         startAt
                         endAt
                         images(type: "profile") {

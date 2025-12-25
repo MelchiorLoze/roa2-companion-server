@@ -4,7 +4,6 @@ import com.cp0.roa2companion.domain.entity.Event
 import com.cp0.roa2companion.domain.entity.Tournament
 import com.cp0.roa2companion.domain.entity.TournamentState
 import com.cp0.roa2companion.infrastructure.external.startgg.dto.TournamentDto
-import com.cp0.roa2companion.infrastructure.external.startgg.dto.TournamentDtoState
 import com.neovisionaries.i18n.CountryCode
 import org.springframework.stereotype.Component
 import java.net.URI
@@ -22,7 +21,7 @@ class TournamentMapper {
             isOnline = !dto.hasOfflineEvents,
             countryCode = dto.countryCode?.let { CountryCode.getByCode(it) ?: null },
             numAttendees = dto.numAttendees,
-            state = mapState(dto.state),
+            state = stateFromBoundaries(dto.startAt, dto.endAt),
             startAt = Instant.ofEpochSecond(dto.startAt),
             endAt = Instant.ofEpochSecond(dto.endAt),
             events =
@@ -37,11 +36,15 @@ class TournamentMapper {
         )
     }
 
-    private fun mapState(state: TournamentDtoState): TournamentState {
-        return when (state) {
-            TournamentDtoState.CREATED -> TournamentState.UPCOMING
-            TournamentDtoState.ACTIVE -> TournamentState.ONGOING
-            TournamentDtoState.COMPLETED -> TournamentState.COMPLETED
+    private fun stateFromBoundaries(
+        startDate: Long,
+        endDate: Long,
+    ): TournamentState {
+        var now = Instant.now().epochSecond
+        return when {
+            endDate < now -> TournamentState.COMPLETED
+            startDate > now -> TournamentState.UPCOMING
+            else -> TournamentState.ONGOING
         }
     }
 }
