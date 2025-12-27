@@ -21,8 +21,8 @@ app:
       retry-attempts: 3
 
   cache:
-    ttl: 1h
-    max-size: 500
+    ttl: 6h
+    max-size: 1000
     record-stats: true
 
 # Logging Configuration
@@ -39,6 +39,10 @@ spring:
     activate:
       on-profile: "dev"
     import: optional:file:.env[.properties]
+
+app:
+  cache:
+    ttl: 5m
 
 ---
 # TEST Profile
@@ -62,8 +66,3 @@ spring:
   config:
     activate:
       on-profile: "prod"
-
-app:
-  cache:
-    ttl: 24h
-    max-size: 1000
