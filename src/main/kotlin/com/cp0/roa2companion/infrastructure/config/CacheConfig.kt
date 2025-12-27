@@ -9,7 +9,8 @@ import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 
 /**
- * Cache configuration for the application Uses configuration properties for flexible cache settings
+ * Cache configuration for the application
+ * Uses configuration properties for flexible cache settings
  */
 @Configuration
 @EnableCaching
@@ -18,7 +19,7 @@ class CacheConfig(
 ) {
     @Bean
     fun cacheManager(): CacheManager {
-        val cacheManager = CaffeineCacheManager("tournaments")
+        val cacheManager = CaffeineCacheManager("activeTournamentCandidates")
         cacheManager.setCaffeine(caffeineCacheBuilder())
         return cacheManager
     }

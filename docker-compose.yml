@@ -13,7 +13,7 @@ services:
       # Spring profiles
       SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-prod}
 
-      # Start.gg API Configuration (REQUIRED)
+      # start.gg API Configuration (REQUIRED)
       APP_START_GG_API_TOKEN: ${APP_START_GG_API_TOKEN}
 
       # JVM Options (default: optimized for containers)

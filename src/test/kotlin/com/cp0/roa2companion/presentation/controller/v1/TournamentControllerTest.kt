@@ -1,6 +1,6 @@
 package com.cp0.roa2companion.presentation.controller.v1
 
-import com.cp0.roa2companion.application.usecase.GetTournamentsUseCase
+import com.cp0.roa2companion.application.usecase.GetActiveTournamentsUseCase
 import com.cp0.roa2companion.domain.entity.Tournament
 import com.cp0.roa2companion.domain.entity.TournamentState
 import com.cp0.roa2companion.domain.model.PaginatedResult
@@ -23,7 +23,7 @@ import java.time.temporal.ChronoUnit
 class TournamentControllerTest {
     @Autowired private lateinit var mockMvc: MockMvc
 
-    @MockkBean private lateinit var getTournamentsUseCase: GetTournamentsUseCase
+    @MockkBean private lateinit var getActiveTournamentsUseCase: GetActiveTournamentsUseCase
 
     @Test
     fun `should return paginated tournaments with default parameters`() {
@@ -68,10 +68,10 @@ class TournamentControllerTest {
                 totalElements = 2,
             )
 
-        coEvery { getTournamentsUseCase.execute(1, 20) } returns expectedResult
+        coEvery { getActiveTournamentsUseCase.execute(1, 20) } returns expectedResult
 
         // When & Then
-        mockMvc.perform(get("/api/v1/tournaments"))
+        mockMvc.perform(get("/api/v1/tournaments/active"))
             .andExpect(status().isOk)
             .andExpect(content().contentType(MediaType.APPLICATION_JSON))
             .andExpect(jsonPath("$.content.length()").value(2))
@@ -81,7 +81,7 @@ class TournamentControllerTest {
             .andExpect(jsonPath("$.size").value(20))
             .andExpect(jsonPath("$.totalElements").value(2))
 
-        coVerify { getTournamentsUseCase.execute(1, 20) }
+        coVerify { getActiveTournamentsUseCase.execute(1, 20) }
     }
 
     @Test
@@ -95,10 +95,10 @@ class TournamentControllerTest {
                 totalElements = 0,
             )
 
-        coEvery { getTournamentsUseCase.execute(1, 20) } returns expectedResult
+        coEvery { getActiveTournamentsUseCase.execute(1, 20) } returns expectedResult
 
         // When & Then
-        mockMvc.perform(get("/api/v1/tournaments"))
+        mockMvc.perform(get("/api/v1/tournaments/active"))
             .andExpect(status().isOk)
             .andExpect(content().contentType(MediaType.APPLICATION_JSON))
             .andExpect(jsonPath("$.content.length()").value(0))
@@ -106,7 +106,7 @@ class TournamentControllerTest {
             .andExpect(jsonPath("$.size").value(20))
             .andExpect(jsonPath("$.totalElements").value(0))
 
-        coVerify { getTournamentsUseCase.execute(1, 20) }
+        coVerify { getActiveTournamentsUseCase.execute(1, 20) }
     }
 
     @Test
@@ -138,10 +138,10 @@ class TournamentControllerTest {
                 totalElements = 10,
             )
 
-        coEvery { getTournamentsUseCase.execute(2, 5) } returns expectedResult
+        coEvery { getActiveTournamentsUseCase.execute(2, 5) } returns expectedResult
 
         // When & Then
-        mockMvc.perform(get("/api/v1/tournaments?page=2&size=5"))
+        mockMvc.perform(get("/api/v1/tournaments/active?page=2&size=5"))
             .andExpect(status().isOk)
             .andExpect(content().contentType(MediaType.APPLICATION_JSON))
             .andExpect(jsonPath("$.content.length()").value(1))
@@ -149,6 +149,6 @@ class TournamentControllerTest {
             .andExpect(jsonPath("$.size").value(5))
             .andExpect(jsonPath("$.totalElements").value(10))
 
-        coVerify { getTournamentsUseCase.execute(2, 5) }
+        coVerify { getActiveTournamentsUseCase.execute(2, 5) }
     }
 }

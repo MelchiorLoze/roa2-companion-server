@@ -9,7 +9,9 @@ import org.springframework.stereotype.Component
 import java.net.URI
 import java.time.Instant
 
-/** Mapper to convert external DTOs to domain entities */
+/**
+ * Mapper to convert external DTOs to domain entities
+ */
 @Component
 class TournamentMapper {
     fun toDomain(dto: TournamentDto): Tournament {

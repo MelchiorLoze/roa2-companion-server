@@ -4,7 +4,9 @@ import org.springframework.beans.factory.annotation.Value
 import org.springframework.stereotype.Component
 import java.util.Properties
 
-/** Build information service that provides access to version and Git commit details */
+/**
+ * Build information service that provides access to version and Git commit details
+ */
 @Component
 class BuildInfo(
     @Value("\${spring.application.name:roa2-companion}") private val applicationName: String,

@@ -2,7 +2,9 @@ package com.cp0.roa2companion.infrastructure.external.startgg.dto
 
 import com.fasterxml.jackson.annotation.JsonProperty
 
-/** Data Transfer Objects for start.gg GraphQL API responses */
+/**
+ * Data Transfer Objects for start.gg GraphQL API responses
+ */
 data class StartGgResponse(
     val data: TournamentsData,
 )

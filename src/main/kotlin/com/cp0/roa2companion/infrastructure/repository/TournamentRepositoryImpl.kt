@@ -7,13 +7,15 @@ import com.cp0.roa2companion.infrastructure.external.startgg.mapper.TournamentMa
 import org.springframework.cache.CacheManager
 import org.springframework.cache.annotation.Cacheable
 import org.springframework.stereotype.Repository
+import java.time.Instant
+import java.time.temporal.ChronoUnit
 
 private const val FIRST_PAGE = 1
 private const val MAX_PER_PAGE = 128
 
 /**
- * Implementation of TournamentRepository that fetches data from start.gg API Caching is applied
- * here as an infrastructure concern
+ * Implementation of TournamentRepository that fetches data from start.gg API
+ * Caching is applied here as an infrastructure concern
  */
 @Repository
 class TournamentRepositoryImpl(
@@ -22,17 +24,25 @@ class TournamentRepositoryImpl(
     private val cacheManager: CacheManager,
 ) : TournamentRepository {
     /**
-     * Fetches all tournaments from external API by making multiple paginated calls This method is
-     * not cached itself but feeds the individual caches
+     * Fetches tournaments from external API by making multiple paginated calls
+     * Only fetches tournaments starting after two weeks ago to include all ongoing tournaments
+     * Applies caching to reduce load and avoid rate limiting on start.gg API
      */
-    @Cacheable(value = ["tournaments"])
-    override suspend fun getAllTournaments(): List<Tournament> {
+    @Cacheable(value = ["activeTournamentCandidates"])
+    override suspend fun getActiveTournamentCandidates(): List<Tournament> {
         val allTournaments = mutableListOf<Tournament>()
         var currentPage = FIRST_PAGE
+        val afterDate =
+            Instant.now().minus(14, ChronoUnit.DAYS).truncatedTo(ChronoUnit.MINUTES)
 
         do {
-            val response = startGgClient.getActiveTournaments(MAX_PER_PAGE, currentPage)
-            val tournaments = response.data.tournaments.nodes.map { tournamentMapper.toDomain(it) }
+            val response =
+                startGgClient.getTournamentsStartingAfter(
+                    afterDate,
+                    MAX_PER_PAGE,
+                    currentPage,
+                )
+            val tournaments = response.data.tournaments.nodes.map(tournamentMapper::toDomain)
             allTournaments.addAll(tournaments)
 
             currentPage++

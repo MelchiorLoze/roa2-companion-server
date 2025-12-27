@@ -16,6 +16,7 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.slot
 import io.mockk.verify
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
@@ -46,13 +47,13 @@ class TournamentRepositoryImplTest {
         cacheManager = mockk()
         cache = mockk(relaxed = true)
 
-        every { cacheManager.getCache("tournaments") } returns cache
+        every { cacheManager.getCache("activeTournamentCandidates") } returns cache
 
         repository = TournamentRepositoryImpl(startGgClient, tournamentMapper, cacheManager)
     }
 
     @Nested
-    @DisplayName("getAllTournaments")
+    @DisplayName("getActiveTournamentCandidates")
     inner class GetAllTournaments {
         @Test
         fun `should fetch and return tournaments from single page`() =
@@ -63,19 +64,19 @@ class TournamentRepositoryImplTest {
                 val response = createStartGgResponse(tournamentDtos)
                 val expectedTournaments = createTournamentList(now, 2)
 
-                coEvery { startGgClient.getActiveTournaments(128, 1) } returns response
+                coEvery { startGgClient.getTournamentsStartingAfter(any(), 128, 1) } returns response
                 tournamentDtos.forEachIndexed { index, dto ->
                     every { tournamentMapper.toDomain(dto) } returns expectedTournaments[index]
                 }
 
                 // When
-                val result = repository.getAllTournaments()
+                val result = repository.getActiveTournamentCandidates()
 
                 // Then
                 assertEquals(2, result.size)
                 assertEquals(expectedTournaments, result)
 
-                coVerify(exactly = 1) { startGgClient.getActiveTournaments(128, 1) }
+                coVerify(exactly = 1) { startGgClient.getTournamentsStartingAfter(any(), 128, 1) }
                 verify(exactly = 2) { tournamentMapper.toDomain(any()) }
             }
 
@@ -92,8 +93,8 @@ class TournamentRepositoryImplTest {
                 val firstPageTournaments = createTournamentList(now, 128)
                 val secondPageTournaments = createTournamentList(now, 50, startingId = 128L)
 
-                coEvery { startGgClient.getActiveTournaments(128, 1) } returns firstPageResponse
-                coEvery { startGgClient.getActiveTournaments(128, 2) } returns secondPageResponse
+                coEvery { startGgClient.getTournamentsStartingAfter(any(), 128, 1) } returns firstPageResponse
+                coEvery { startGgClient.getTournamentsStartingAfter(any(), 128, 2) } returns secondPageResponse
 
                 firstPageDtos.forEachIndexed { index, dto ->
                     every { tournamentMapper.toDomain(dto) } returns firstPageTournaments[index]
@@ -103,14 +104,14 @@ class TournamentRepositoryImplTest {
                 }
 
                 // When
-                val result = repository.getAllTournaments()
+                val result = repository.getActiveTournamentCandidates()
 
                 // Then
                 assertEquals(178, result.size) // 128 + 50
                 assertEquals(firstPageTournaments + secondPageTournaments, result)
 
-                coVerify(exactly = 1) { startGgClient.getActiveTournaments(128, 1) }
-                coVerify(exactly = 1) { startGgClient.getActiveTournaments(128, 2) }
+                coVerify(exactly = 1) { startGgClient.getTournamentsStartingAfter(any(), 128, 1) }
+                coVerify(exactly = 1) { startGgClient.getTournamentsStartingAfter(any(), 128, 2) }
                 verify(exactly = 178) { tournamentMapper.toDomain(any()) }
             }
 
@@ -120,15 +121,15 @@ class TournamentRepositoryImplTest {
                 // Given
                 val emptyResponse = createStartGgResponse(emptyList())
 
-                coEvery { startGgClient.getActiveTournaments(128, 1) } returns emptyResponse
+                coEvery { startGgClient.getTournamentsStartingAfter(any(), 128, 1) } returns emptyResponse
 
                 // When
-                val result = repository.getAllTournaments()
+                val result = repository.getActiveTournamentCandidates()
 
                 // Then
                 assertTrue(result.isEmpty())
 
-                coVerify(exactly = 1) { startGgClient.getActiveTournaments(128, 1) }
+                coVerify(exactly = 1) { startGgClient.getTournamentsStartingAfter(any(), 128, 1) }
                 verify(exactly = 0) { tournamentMapper.toDomain(any()) }
             }
 
@@ -141,18 +142,18 @@ class TournamentRepositoryImplTest {
                 val response = createStartGgResponse(singleTournamentDto)
                 val expectedTournament = createTournamentList(now, 1)
 
-                coEvery { startGgClient.getActiveTournaments(128, 1) } returns response
+                coEvery { startGgClient.getTournamentsStartingAfter(any(), 128, 1) } returns response
                 every { tournamentMapper.toDomain(singleTournamentDto[0]) } returns
                     expectedTournament[0]
 
                 // When
-                val result = repository.getAllTournaments()
+                val result = repository.getActiveTournamentCandidates()
 
                 // Then
                 assertEquals(1, result.size)
                 assertEquals(expectedTournament[0], result[0])
 
-                coVerify(exactly = 1) { startGgClient.getActiveTournaments(128, 1) }
+                coVerify(exactly = 1) { startGgClient.getTournamentsStartingAfter(any(), 128, 1) }
                 verify(exactly = 1) { tournamentMapper.toDomain(any()) }
             }
 
@@ -177,9 +178,9 @@ class TournamentRepositoryImplTest {
                 val page3Response = createStartGgResponse(page3Dtos)
                 val page3Tournaments = createTournamentList(now, 75, startingId = 256L)
 
-                coEvery { startGgClient.getActiveTournaments(128, 1) } returns page1Response
-                coEvery { startGgClient.getActiveTournaments(128, 2) } returns page2Response
-                coEvery { startGgClient.getActiveTournaments(128, 3) } returns page3Response
+                coEvery { startGgClient.getTournamentsStartingAfter(any(), 128, 1) } returns page1Response
+                coEvery { startGgClient.getTournamentsStartingAfter(any(), 128, 2) } returns page2Response
+                coEvery { startGgClient.getTournamentsStartingAfter(any(), 128, 3) } returns page3Response
 
                 page1Dtos.forEachIndexed { index, dto ->
                     every { tournamentMapper.toDomain(dto) } returns page1Tournaments[index]
@@ -192,14 +193,14 @@ class TournamentRepositoryImplTest {
                 }
 
                 // When
-                val result = repository.getAllTournaments()
+                val result = repository.getActiveTournamentCandidates()
 
                 // Then
                 assertEquals(331, result.size) // 128 + 128 + 75
 
-                coVerify(exactly = 1) { startGgClient.getActiveTournaments(128, 1) }
-                coVerify(exactly = 1) { startGgClient.getActiveTournaments(128, 2) }
-                coVerify(exactly = 1) { startGgClient.getActiveTournaments(128, 3) }
+                coVerify(exactly = 1) { startGgClient.getTournamentsStartingAfter(any(), 128, 1) }
+                coVerify(exactly = 1) { startGgClient.getTournamentsStartingAfter(any(), 128, 2) }
+                coVerify(exactly = 1) { startGgClient.getTournamentsStartingAfter(any(), 128, 3) }
                 verify(exactly = 331) { tournamentMapper.toDomain(any()) }
             }
 
@@ -269,13 +270,13 @@ class TournamentRepositoryImplTest {
                         ),
                     )
 
-                coEvery { startGgClient.getActiveTournaments(128, 1) } returns response
+                coEvery { startGgClient.getTournamentsStartingAfter(any(), 128, 1) } returns response
                 tournamentDtos.forEachIndexed { index, dto ->
                     every { tournamentMapper.toDomain(dto) } returns expectedTournaments[index]
                 }
 
                 // When
-                val result = repository.getAllTournaments()
+                val result = repository.getActiveTournamentCandidates()
 
                 // Then
                 assertEquals(3, result.size)
@@ -286,7 +287,7 @@ class TournamentRepositoryImplTest {
                 assertEquals(200, result[1].numAttendees)
                 assertEquals(100, result[2].numAttendees)
 
-                coVerify(exactly = 1) { startGgClient.getActiveTournaments(128, 1) }
+                coVerify(exactly = 1) { startGgClient.getTournamentsStartingAfter(any(), 128, 1) }
                 verify(exactly = 3) { tournamentMapper.toDomain(any()) }
             }
 
@@ -324,11 +325,11 @@ class TournamentRepositoryImplTest {
                         tournament1Events,
                     )
 
-                coEvery { startGgClient.getActiveTournaments(128, 1) } returns response
+                coEvery { startGgClient.getTournamentsStartingAfter(any(), 128, 1) } returns response
                 every { tournamentMapper.toDomain(tournamentDto) } returns expectedTournament
 
                 // When
-                val result = repository.getAllTournaments()
+                val result = repository.getActiveTournamentCandidates()
 
                 // Then
                 assertEquals(1, result.size)
@@ -336,7 +337,7 @@ class TournamentRepositoryImplTest {
                 assertEquals("Singles", result[0].events[0].name)
                 assertEquals("Doubles", result[0].events[1].name)
 
-                coVerify(exactly = 1) { startGgClient.getActiveTournaments(128, 1) }
+                coVerify(exactly = 1) { startGgClient.getTournamentsStartingAfter(any(), 128, 1) }
                 verify(exactly = 1) { tournamentMapper.toDomain(any()) }
             }
     }
@@ -349,16 +350,16 @@ class TournamentRepositoryImplTest {
             runTest {
                 // Given
                 val exception = RuntimeException("API Error")
-                coEvery { startGgClient.getActiveTournaments(128, 1) } throws exception
+                coEvery { startGgClient.getTournamentsStartingAfter(any(), 128, 1) } throws exception
 
                 // When & Then
                 val thrownException =
                     assertThrows(RuntimeException::class.java) {
-                        runBlocking { repository.getAllTournaments() }
+                        runBlocking { repository.getActiveTournamentCandidates() }
                     }
 
                 assertEquals("API Error", thrownException.message)
-                coVerify(exactly = 1) { startGgClient.getActiveTournaments(128, 1) }
+                coVerify(exactly = 1) { startGgClient.getTournamentsStartingAfter(any(), 128, 1) }
                 verify(exactly = 0) { tournamentMapper.toDomain(any()) }
             }
 
@@ -378,17 +379,17 @@ class TournamentRepositoryImplTest {
                 val response = createStartGgResponse(listOf(tournamentDto))
                 val mappingException = IllegalStateException("Invalid mapping")
 
-                coEvery { startGgClient.getActiveTournaments(128, 1) } returns response
+                coEvery { startGgClient.getTournamentsStartingAfter(any(), 128, 1) } returns response
                 every { tournamentMapper.toDomain(tournamentDto) } throws mappingException
 
                 // When & Then
                 val thrownException =
                     assertThrows(IllegalStateException::class.java) {
-                        runBlocking { repository.getAllTournaments() }
+                        runBlocking { repository.getActiveTournamentCandidates() }
                     }
 
                 assertEquals("Invalid mapping", thrownException.message)
-                coVerify(exactly = 1) { startGgClient.getActiveTournaments(128, 1) }
+                coVerify(exactly = 1) { startGgClient.getTournamentsStartingAfter(any(), 128, 1) }
                 verify(exactly = 1) { tournamentMapper.toDomain(any()) }
             }
 
@@ -397,16 +398,16 @@ class TournamentRepositoryImplTest {
             runTest {
                 // Given
                 val timeoutException = RuntimeException("Request timeout")
-                coEvery { startGgClient.getActiveTournaments(128, 1) } throws timeoutException
+                coEvery { startGgClient.getTournamentsStartingAfter(any(), 128, 1) } throws timeoutException
 
                 // When & Then
                 val thrownException =
                     assertThrows(RuntimeException::class.java) {
-                        runBlocking { repository.getAllTournaments() }
+                        runBlocking { repository.getActiveTournamentCandidates() }
                     }
 
                 assertEquals("Request timeout", thrownException.message)
-                coVerify(exactly = 1) { startGgClient.getActiveTournaments(128, 1) }
+                coVerify(exactly = 1) { startGgClient.getTournamentsStartingAfter(any(), 128, 1) }
             }
 
         @Test
@@ -414,16 +415,16 @@ class TournamentRepositoryImplTest {
             runTest {
                 // Given
                 val parseException = RuntimeException("Cannot parse response")
-                coEvery { startGgClient.getActiveTournaments(128, 1) } throws parseException
+                coEvery { startGgClient.getTournamentsStartingAfter(any(), 128, 1) } throws parseException
 
                 // When & Then
                 val thrownException =
                     assertThrows(RuntimeException::class.java) {
-                        runBlocking { repository.getAllTournaments() }
+                        runBlocking { repository.getActiveTournamentCandidates() }
                     }
 
                 assertEquals("Cannot parse response", thrownException.message)
-                coVerify(exactly = 1) { startGgClient.getActiveTournaments(128, 1) }
+                coVerify(exactly = 1) { startGgClient.getTournamentsStartingAfter(any(), 128, 1) }
             }
     }
 
@@ -435,13 +436,13 @@ class TournamentRepositoryImplTest {
             runTest {
                 // Given
                 val emptyResponse = createStartGgResponse(emptyList())
-                coEvery { startGgClient.getActiveTournaments(128, 1) } returns emptyResponse
+                coEvery { startGgClient.getTournamentsStartingAfter(any(), 128, 1) } returns emptyResponse
 
                 // When
-                repository.getAllTournaments()
+                repository.getActiveTournamentCandidates()
 
                 // Then
-                coVerify(exactly = 1) { startGgClient.getActiveTournaments(128, 1) }
+                coVerify(exactly = 1) { startGgClient.getTournamentsStartingAfter(any(), 128, 1) }
             }
 
         @Test
@@ -453,17 +454,17 @@ class TournamentRepositoryImplTest {
                 val response = createStartGgResponse(partialPageDtos)
                 val expectedTournaments = createTournamentList(now, 100)
 
-                coEvery { startGgClient.getActiveTournaments(128, 1) } returns response
+                coEvery { startGgClient.getTournamentsStartingAfter(any(), 128, 1) } returns response
                 partialPageDtos.forEachIndexed { index, dto ->
                     every { tournamentMapper.toDomain(dto) } returns expectedTournaments[index]
                 }
 
                 // When
-                val result = repository.getAllTournaments()
+                val result = repository.getActiveTournamentCandidates()
 
                 // Then
                 assertEquals(100, result.size)
-                coVerify(exactly = 1) { startGgClient.getActiveTournaments(128, 1) }
+                coVerify(exactly = 1) { startGgClient.getTournamentsStartingAfter(any(), 128, 1) }
                 // Should not call page 2 since page 1 had less than 128 results
             }
 
@@ -478,19 +479,19 @@ class TournamentRepositoryImplTest {
                 val emptyPageResponse = createStartGgResponse(emptyPageDtos)
                 val expectedTournaments = createTournamentList(now, 128)
 
-                coEvery { startGgClient.getActiveTournaments(128, 1) } returns fullPageResponse
-                coEvery { startGgClient.getActiveTournaments(128, 2) } returns emptyPageResponse
+                coEvery { startGgClient.getTournamentsStartingAfter(any(), 128, 1) } returns fullPageResponse
+                coEvery { startGgClient.getTournamentsStartingAfter(any(), 128, 2) } returns emptyPageResponse
                 fullPageDtos.forEachIndexed { index, dto ->
                     every { tournamentMapper.toDomain(dto) } returns expectedTournaments[index]
                 }
 
                 // When
-                val result = repository.getAllTournaments()
+                val result = repository.getActiveTournamentCandidates()
 
                 // Then
                 assertEquals(128, result.size)
-                coVerify(exactly = 1) { startGgClient.getActiveTournaments(128, 1) }
-                coVerify(exactly = 1) { startGgClient.getActiveTournaments(128, 2) }
+                coVerify(exactly = 1) { startGgClient.getTournamentsStartingAfter(any(), 128, 1) }
+                coVerify(exactly = 1) { startGgClient.getTournamentsStartingAfter(any(), 128, 2) }
             }
 
         @Test
@@ -498,19 +499,54 @@ class TournamentRepositoryImplTest {
             runTest {
                 // Given
                 val emptyResponse = createStartGgResponse(emptyList())
-                coEvery { startGgClient.getActiveTournaments(any(), any()) } returns emptyResponse
+                coEvery { startGgClient.getTournamentsStartingAfter(any(), any(), any()) } returns emptyResponse
 
                 // When
-                repository.getAllTournaments()
+                repository.getActiveTournamentCandidates()
 
                 // Then
-                coVerify(exactly = 1) { startGgClient.getActiveTournaments(128, 1) }
+                coVerify(exactly = 1) { startGgClient.getTournamentsStartingAfter(any(), 128, 1) }
             }
     }
 
     @Nested
     @DisplayName("integration behavior")
     inner class IntegrationBehavior {
+        @Test
+        fun `should pass afterDate parameter as 14 days ago to client`() =
+            runTest {
+                // Given
+                val now = Instant.now()
+                val tournamentDtos = createTournamentDtoList(now, 1)
+                val response = createStartGgResponse(tournamentDtos)
+                val expectedTournaments = createTournamentList(now, 1)
+
+                // Capture the afterDate argument
+                val afterDateSlot = slot<Instant>()
+                coEvery {
+                    startGgClient.getTournamentsStartingAfter(
+                        capture(afterDateSlot),
+                        128,
+                        1,
+                    )
+                } returns response
+                tournamentDtos.forEachIndexed { index, dto ->
+                    every { tournamentMapper.toDomain(dto) } returns expectedTournaments[index]
+                }
+
+                // When
+                repository.getActiveTournamentCandidates()
+
+                // Then - verify afterDate is approximately 14 days ago (with 1 minute tolerance)
+                val expectedAfterDate = Instant.now().minus(14, ChronoUnit.DAYS).truncatedTo(ChronoUnit.MINUTES)
+                val actualAfterDate = afterDateSlot.captured
+                val difference = kotlin.math.abs(expectedAfterDate.epochSecond - actualAfterDate.epochSecond)
+
+                assertTrue(difference < 60) { // Less than 60 seconds difference
+                    "Expected afterDate to be ~14 days ago. Expected: $expectedAfterDate, Actual: $actualAfterDate"
+                }
+            }
+
         @Test
         fun `should call dependencies in correct order`() =
             runTest {
@@ -535,18 +571,18 @@ class TournamentRepositoryImplTest {
                         100,
                     )
 
-                coEvery { startGgClient.getActiveTournaments(128, 1) } returns response
+                coEvery { startGgClient.getTournamentsStartingAfter(any(), 128, 1) } returns response
                 every { tournamentMapper.toDomain(tournamentDto) } returns expectedTournament
 
                 // When
-                val result = repository.getAllTournaments()
+                val result = repository.getActiveTournamentCandidates()
 
                 // Then
                 assertEquals(1, result.size)
                 assertEquals(expectedTournament, result[0])
 
                 // Verify call order: client first, then mapper
-                coVerify(exactly = 1) { startGgClient.getActiveTournaments(128, 1) }
+                coVerify(exactly = 1) { startGgClient.getTournamentsStartingAfter(any(), 128, 1) }
                 verify(exactly = 1) { tournamentMapper.toDomain(tournamentDto) }
             }
 
@@ -560,8 +596,8 @@ class TournamentRepositoryImplTest {
                 val page1Tournaments = createTournamentList(now, 128)
                 val clientException = RuntimeException("Network error on page 2")
 
-                coEvery { startGgClient.getActiveTournaments(128, 1) } returns page1Response
-                coEvery { startGgClient.getActiveTournaments(128, 2) } throws clientException
+                coEvery { startGgClient.getTournamentsStartingAfter(any(), 128, 1) } returns page1Response
+                coEvery { startGgClient.getTournamentsStartingAfter(any(), 128, 2) } throws clientException
 
                 page1Dtos.forEachIndexed { index, dto ->
                     every { tournamentMapper.toDomain(dto) } returns page1Tournaments[index]
@@ -570,12 +606,12 @@ class TournamentRepositoryImplTest {
                 // When & Then
                 val thrownException =
                     assertThrows(RuntimeException::class.java) {
-                        runBlocking { repository.getAllTournaments() }
+                        runBlocking { repository.getActiveTournamentCandidates() }
                     }
 
                 assertEquals("Network error on page 2", thrownException.message)
-                coVerify(exactly = 1) { startGgClient.getActiveTournaments(128, 1) }
-                coVerify(exactly = 1) { startGgClient.getActiveTournaments(128, 2) }
+                coVerify(exactly = 1) { startGgClient.getTournamentsStartingAfter(any(), 128, 1) }
+                coVerify(exactly = 1) { startGgClient.getTournamentsStartingAfter(any(), 128, 2) }
                 verify(exactly = 128) { tournamentMapper.toDomain(any()) }
             }
     }

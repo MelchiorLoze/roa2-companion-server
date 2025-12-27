@@ -7,14 +7,13 @@ import org.springframework.stereotype.Component
 import org.springframework.web.reactive.function.client.WebClient
 import org.springframework.web.reactive.function.client.awaitBody
 import java.time.Instant
-import java.time.temporal.ChronoUnit
 
 private const val START_GG_GAME_ID = 53945L // Rivals of Aether II
 private const val MAX_PER_PAGE = 512 // start.gg limit
 
 /**
- * Client for communicating with start.gg GraphQL API Uses configuration properties for flexible API
- * settings
+ * Client for communicating with start.gg GraphQL API
+ * Uses configuration properties for flexible API settings
  */
 @Component
 class StartGgClient(
@@ -30,25 +29,21 @@ class StartGgClient(
         }
     }
 
-    suspend fun getActiveTournaments(
+    suspend fun getTournamentsStartingAfter(
+        afterDate: Instant,
         perPage: Int,
         page: Int = 1,
     ): StartGgResponse {
         require(perPage in 1..MAX_PER_PAGE) { "perPage must be between 1 and $MAX_PER_PAGE" }
         require(page > 0) { "page must be positive" }
 
-        val apiConfig = appProperties.startgg.api
-
-        val todayMinusOneWeekInSeconds =
-            Instant.now().minus(7, ChronoUnit.DAYS).truncatedTo(ChronoUnit.MINUTES)
-
         logger.info(
-            "Fetching tournaments that start after: $todayMinusOneWeekInSeconds, page $page ($perPage per page)",
+            "Fetching tournaments that start after: $afterDate, page $page ($perPage per page)",
         )
 
         val query =
             """
-            query ROA2ActiveTournaments {
+            query ROA2TournamentsAfterDate {
                 tournaments(
                     query: {
                         perPage: $perPage
@@ -57,7 +52,7 @@ class StartGgClient(
                         filter: {
                             videogameIds: [$START_GG_GAME_ID]
                             publiclySearchable: true
-                            afterDate: ${todayMinusOneWeekInSeconds.epochSecond}
+                            afterDate: ${afterDate.epochSecond}
                         }
                     }
                 ) {
@@ -83,6 +78,8 @@ class StartGgClient(
                 }
             }
             """.trimIndent()
+
+        val apiConfig = appProperties.startgg.api
 
         return webClient
             .post()

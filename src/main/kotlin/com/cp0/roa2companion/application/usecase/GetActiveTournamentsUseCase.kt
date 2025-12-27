@@ -6,16 +6,18 @@ import com.cp0.roa2companion.domain.model.PaginatedResult
 import com.cp0.roa2companion.domain.repository.TournamentRepository
 import org.springframework.stereotype.Service
 
-private const val MIN_ENTRANTS = 20
+private const val MIN_ENTRANTS = 16
 
-/** Use case for getting tournaments with pagination and filtering */
+/**
+ * Use case for getting tournaments with pagination and filtering
+ */
 @Service
-class GetTournamentsUseCase(
+class GetActiveTournamentsUseCase(
     private val tournamentRepository: TournamentRepository,
 ) {
     /**
-     * Execute tournament retrieval with pagination This method handles business logic filtering and
-     * pagination
+     * Execute tournament retrieval with pagination
+     * This method handles business logic filtering and pagination
      */
     suspend fun execute(
         page: Int = 1,
@@ -25,16 +27,17 @@ class GetTournamentsUseCase(
         require(size in 1..100) { "size must be between 1 and 100" }
 
         // Apply business logic filtering by fetching individual tournaments
-        val filteredTournaments = tournamentRepository.getAllTournaments().filter { isActive(it) }
+        val activeTournaments =
+            tournamentRepository.getActiveTournamentCandidates().filter(::isActive)
 
         // Apply pagination
-        val totalElements = filteredTournaments.size.toLong()
+        val totalElements = activeTournaments.size.toLong()
         val startIndex = (page - 1) * size
-        val endIndex = minOf(startIndex + size, filteredTournaments.size)
+        val endIndex = minOf(startIndex + size, activeTournaments.size)
 
         val pageContent =
-            if (startIndex < filteredTournaments.size) {
-                filteredTournaments.subList(startIndex, endIndex)
+            if (startIndex < activeTournaments.size) {
+                activeTournaments.subList(startIndex, endIndex)
             } else {
                 emptyList()
             }
