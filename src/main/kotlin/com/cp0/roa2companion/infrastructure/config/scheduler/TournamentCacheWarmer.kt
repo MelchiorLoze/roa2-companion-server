@@ -28,12 +28,15 @@ class TournamentCacheWarmer(
      */
     @Scheduled(fixedRate = REFRESH_RATE)
     private fun warmTournamentCache() {
+        logger.info("Starting tournament cache warming...")
+
+        val tournamentsCache = cacheManager.getCache("tournaments")
+        if (tournamentsCache == null) throw IllegalStateException("Tournaments cache not found")
+
+        // Clears the cache first
+        tournamentsCache.clear()
+
         try {
-            logger.info("Starting tournament cache warming...")
-
-            // Clear the cache first
-            cacheManager.getCache("tournaments")?.clear()
-
             // Trigger fresh fetch (this will repopulate the cache)
             runBlocking {
                 val tournaments = tournamentRepository.getActiveTournamentCandidates()

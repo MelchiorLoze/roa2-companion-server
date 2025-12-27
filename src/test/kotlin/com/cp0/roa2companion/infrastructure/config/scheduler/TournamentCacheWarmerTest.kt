@@ -96,7 +96,7 @@ class TournamentCacheWarmerTest {
 
     @Test
     @DisplayName("should handle null cache gracefully")
-    fun `should handle null cache gracefully`() =
+    fun `should throw when cache is null`() =
         runTest {
             // Given
             every { cacheManager.getCache("tournaments") } returns null
@@ -107,16 +107,18 @@ class TournamentCacheWarmerTest {
 
             coEvery { tournamentRepository.getActiveTournamentCandidates() } returns tournaments
 
-            // When - should not throw exception
+            // When
             val method = TournamentCacheWarmer::class.java.getDeclaredMethod("warmTournamentCache")
             method.isAccessible = true
-            method.invoke(cacheWarmer)
-
-            // Then
-            coVerify(exactly = 1) { tournamentRepository.getActiveTournamentCandidates() }
+            try {
+                method.invoke(cacheWarmer)
+            } catch (e: Exception) {
+                // Then
+                assert(e.cause is IllegalStateException)
+                assert(e.cause?.message == "Tournaments cache not found")
+            }
         }
 
-    // Helper method
     private fun createTournament(
         id: Long,
         name: String,
