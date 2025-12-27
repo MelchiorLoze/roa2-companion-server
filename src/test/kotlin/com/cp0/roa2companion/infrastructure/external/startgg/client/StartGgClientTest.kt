@@ -4,7 +4,8 @@ import com.cp0.roa2companion.infrastructure.config.properties.AppProperties
 import com.cp0.roa2companion.infrastructure.config.properties.StartGgProperties
 import io.mockk.every
 import io.mockk.mockk
-import org.junit.jupiter.api.Assertions.*
+import org.assertj.core.api.Assertions.assertThat
+import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.web.reactive.function.client.WebClient
@@ -38,11 +39,11 @@ class StartGgClientTest {
 
     @Test
     fun `should create StartGgClient with provided dependencies`() {
-        // Given & When
+        // When
         val client = StartGgClient(webClient, appProperties)
 
         // Then
-        assertNotNull(client)
+        assertThat(client).isNotNull
     }
 
     @Test
@@ -66,8 +67,7 @@ class StartGgClientTest {
         val client = StartGgClient(webClient, differentProperties)
 
         // Then
-        assertNotNull(client)
-        // Note: Properties are accessed when methods are called, not during construction
+        assertThat(client).isNotNull
     }
 
     @Test
@@ -93,7 +93,7 @@ class StartGgClientTest {
         val client = StartGgClient(mockWebClient, mockAppProperties)
 
         // Then
-        assertNotNull(client)
+        assertThat(client).isNotNull
     }
 
     @Test
@@ -113,15 +113,10 @@ class StartGgClientTest {
 
         every { props.startgg } returns sgProps
 
-        // When & Then
-        val exception =
-            assertThrows(IllegalArgumentException::class.java) {
-                StartGgClient(webClient, props)
-            }
-        assertEquals(
-            "StartGG API token is not set. Please set the APP_START_GG_API_TOKEN environment variable.",
-            exception.message,
-        )
+        // Then
+        assertThatThrownBy { StartGgClient(webClient, props) }
+            .isInstanceOf(IllegalArgumentException::class.java)
+            .hasMessage("StartGG API token is not set. Please set the APP_START_GG_API_TOKEN environment variable.")
     }
 
     @Test
@@ -145,8 +140,7 @@ class StartGgClientTest {
         val client = StartGgClient(webClient, props)
 
         // Then
-        assertNotNull(client)
-        // Note: Properties are accessed when methods are called, not during construction
+        assertThat(client).isNotNull
     }
 
     @Test
@@ -170,7 +164,6 @@ class StartGgClientTest {
         val client = StartGgClient(webClient, props)
 
         // Then
-        assertNotNull(client)
-        // Note: Properties are accessed when methods are called, not during construction
+        assertThat(client).isNotNull
     }
 }

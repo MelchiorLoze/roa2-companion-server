@@ -20,9 +20,8 @@ import io.mockk.slot
 import io.mockk.verify
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertThrows
-import org.junit.jupiter.api.Assertions.assertTrue
+import org.assertj.core.api.Assertions.assertThat
+import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
@@ -65,8 +64,8 @@ class TournamentRepositoryImplTest {
                 val result = repository.getActiveTournamentCandidates()
 
                 // Then
-                assertEquals(2, result.size)
-                assertEquals(expectedTournaments, result)
+                assertThat(result).hasSize(2)
+                assertThat(result).isEqualTo(expectedTournaments)
 
                 coVerify(exactly = 1) { startGgClient.getTournamentsStartingAfter(any(), 128, 1) }
                 verify(exactly = 2) { tournamentMapper.toDomain(any()) }
@@ -99,8 +98,8 @@ class TournamentRepositoryImplTest {
                 val result = repository.getActiveTournamentCandidates()
 
                 // Then
-                assertEquals(178, result.size) // 128 + 50
-                assertEquals(firstPageTournaments + secondPageTournaments, result)
+                assertThat(result).hasSize(178) // 128 + 50
+                assertThat(result).isEqualTo(firstPageTournaments + secondPageTournaments)
 
                 coVerify(exactly = 1) { startGgClient.getTournamentsStartingAfter(any(), 128, 1) }
                 coVerify(exactly = 1) { startGgClient.getTournamentsStartingAfter(any(), 128, 2) }
@@ -119,7 +118,7 @@ class TournamentRepositoryImplTest {
                 val result = repository.getActiveTournamentCandidates()
 
                 // Then
-                assertTrue(result.isEmpty())
+                assertThat(result).isEmpty()
 
                 coVerify(exactly = 1) { startGgClient.getTournamentsStartingAfter(any(), 128, 1) }
                 verify(exactly = 0) { tournamentMapper.toDomain(any()) }
@@ -142,8 +141,8 @@ class TournamentRepositoryImplTest {
                 val result = repository.getActiveTournamentCandidates()
 
                 // Then
-                assertEquals(1, result.size)
-                assertEquals(expectedTournament[0], result[0])
+                assertThat(result).hasSize(1)
+                assertThat(result[0]).isEqualTo(expectedTournament[0])
 
                 coVerify(exactly = 1) { startGgClient.getTournamentsStartingAfter(any(), 128, 1) }
                 verify(exactly = 1) { tournamentMapper.toDomain(any()) }
@@ -188,7 +187,7 @@ class TournamentRepositoryImplTest {
                 val result = repository.getActiveTournamentCandidates()
 
                 // Then
-                assertEquals(331, result.size) // 128 + 128 + 75
+                assertThat(result).hasSize(331) // 128 + 128 + 75
 
                 coVerify(exactly = 1) { startGgClient.getTournamentsStartingAfter(any(), 128, 1) }
                 coVerify(exactly = 1) { startGgClient.getTournamentsStartingAfter(any(), 128, 2) }
@@ -271,13 +270,13 @@ class TournamentRepositoryImplTest {
                 val result = repository.getActiveTournamentCandidates()
 
                 // Then
-                assertEquals(3, result.size)
-                assertEquals(TournamentState.ONGOING, result[0].state)
-                assertEquals(TournamentState.UPCOMING, result[1].state)
-                assertEquals(TournamentState.COMPLETED, result[2].state)
-                assertEquals(150, result[0].numAttendees)
-                assertEquals(200, result[1].numAttendees)
-                assertEquals(100, result[2].numAttendees)
+                assertThat(result).hasSize(3)
+                assertThat(result[0].state).isEqualTo(TournamentState.ONGOING)
+                assertThat(result[1].state).isEqualTo(TournamentState.UPCOMING)
+                assertThat(result[2].state).isEqualTo(TournamentState.COMPLETED)
+                assertThat(result[0].numAttendees).isEqualTo(150)
+                assertThat(result[1].numAttendees).isEqualTo(200)
+                assertThat(result[2].numAttendees).isEqualTo(100)
 
                 coVerify(exactly = 1) { startGgClient.getTournamentsStartingAfter(any(), 128, 1) }
                 verify(exactly = 3) { tournamentMapper.toDomain(any()) }
@@ -324,10 +323,10 @@ class TournamentRepositoryImplTest {
                 val result = repository.getActiveTournamentCandidates()
 
                 // Then
-                assertEquals(1, result.size)
-                assertEquals(2, result[0].events.size)
-                assertEquals("Singles", result[0].events[0].name)
-                assertEquals("Doubles", result[0].events[1].name)
+                assertThat(result).hasSize(1)
+                assertThat(result[0].events).hasSize(2)
+                assertThat(result[0].events[0].name).isEqualTo("Singles")
+                assertThat(result[0].events[1].name).isEqualTo("Doubles")
 
                 coVerify(exactly = 1) { startGgClient.getTournamentsStartingAfter(any(), 128, 1) }
                 verify(exactly = 1) { tournamentMapper.toDomain(any()) }
@@ -344,13 +343,11 @@ class TournamentRepositoryImplTest {
                 val exception = RuntimeException("API Error")
                 coEvery { startGgClient.getTournamentsStartingAfter(any(), 128, 1) } throws exception
 
-                // When & Then
-                val thrownException =
-                    assertThrows(RuntimeException::class.java) {
-                        runBlocking { repository.getActiveTournamentCandidates() }
-                    }
+                // Then
+                assertThatThrownBy { runBlocking { repository.getActiveTournamentCandidates() } }
+                    .isInstanceOf(RuntimeException::class.java)
+                    .hasMessage("API Error")
 
-                assertEquals("API Error", thrownException.message)
                 coVerify(exactly = 1) { startGgClient.getTournamentsStartingAfter(any(), 128, 1) }
                 verify(exactly = 0) { tournamentMapper.toDomain(any()) }
             }
@@ -374,13 +371,11 @@ class TournamentRepositoryImplTest {
                 coEvery { startGgClient.getTournamentsStartingAfter(any(), 128, 1) } returns response
                 every { tournamentMapper.toDomain(tournamentDto) } throws mappingException
 
-                // When & Then
-                val thrownException =
-                    assertThrows(IllegalStateException::class.java) {
-                        runBlocking { repository.getActiveTournamentCandidates() }
-                    }
+                // Then
+                assertThatThrownBy { runBlocking { repository.getActiveTournamentCandidates() } }
+                    .isInstanceOf(IllegalStateException::class.java)
+                    .hasMessage("Invalid mapping")
 
-                assertEquals("Invalid mapping", thrownException.message)
                 coVerify(exactly = 1) { startGgClient.getTournamentsStartingAfter(any(), 128, 1) }
                 verify(exactly = 1) { tournamentMapper.toDomain(any()) }
             }
@@ -392,13 +387,11 @@ class TournamentRepositoryImplTest {
                 val timeoutException = RuntimeException("Request timeout")
                 coEvery { startGgClient.getTournamentsStartingAfter(any(), 128, 1) } throws timeoutException
 
-                // When & Then
-                val thrownException =
-                    assertThrows(RuntimeException::class.java) {
-                        runBlocking { repository.getActiveTournamentCandidates() }
-                    }
+                // Then
+                assertThatThrownBy { runBlocking { repository.getActiveTournamentCandidates() } }
+                    .isInstanceOf(RuntimeException::class.java)
+                    .hasMessage("Request timeout")
 
-                assertEquals("Request timeout", thrownException.message)
                 coVerify(exactly = 1) { startGgClient.getTournamentsStartingAfter(any(), 128, 1) }
             }
 
@@ -409,13 +402,11 @@ class TournamentRepositoryImplTest {
                 val parseException = RuntimeException("Cannot parse response")
                 coEvery { startGgClient.getTournamentsStartingAfter(any(), 128, 1) } throws parseException
 
-                // When & Then
-                val thrownException =
-                    assertThrows(RuntimeException::class.java) {
-                        runBlocking { repository.getActiveTournamentCandidates() }
-                    }
+                // Then
+                assertThatThrownBy { runBlocking { repository.getActiveTournamentCandidates() } }
+                    .isInstanceOf(RuntimeException::class.java)
+                    .hasMessage("Cannot parse response")
 
-                assertEquals("Cannot parse response", thrownException.message)
                 coVerify(exactly = 1) { startGgClient.getTournamentsStartingAfter(any(), 128, 1) }
             }
     }
@@ -455,7 +446,7 @@ class TournamentRepositoryImplTest {
                 val result = repository.getActiveTournamentCandidates()
 
                 // Then
-                assertEquals(100, result.size)
+                assertThat(result).hasSize(100)
                 coVerify(exactly = 1) { startGgClient.getTournamentsStartingAfter(any(), 128, 1) }
                 // Should not call page 2 since page 1 had less than 128 results
             }
@@ -481,7 +472,7 @@ class TournamentRepositoryImplTest {
                 val result = repository.getActiveTournamentCandidates()
 
                 // Then
-                assertEquals(128, result.size)
+                assertThat(result).hasSize(128)
                 coVerify(exactly = 1) { startGgClient.getTournamentsStartingAfter(any(), 128, 1) }
                 coVerify(exactly = 1) { startGgClient.getTournamentsStartingAfter(any(), 128, 2) }
             }
@@ -534,9 +525,7 @@ class TournamentRepositoryImplTest {
                 val actualAfterDate = afterDateSlot.captured
                 val difference = kotlin.math.abs(expectedAfterDate.epochSecond - actualAfterDate.epochSecond)
 
-                assertTrue(difference < 60) { // Less than 60 seconds difference
-                    "Expected afterDate to be ~14 days ago. Expected: $expectedAfterDate, Actual: $actualAfterDate"
-                }
+                assertThat(difference).isLessThan(60)
             }
 
         @Test
@@ -570,8 +559,8 @@ class TournamentRepositoryImplTest {
                 val result = repository.getActiveTournamentCandidates()
 
                 // Then
-                assertEquals(1, result.size)
-                assertEquals(expectedTournament, result[0])
+                assertThat(result).hasSize(1)
+                assertThat(result[0]).isEqualTo(expectedTournament)
 
                 // Verify call order: client first, then mapper
                 coVerify(exactly = 1) { startGgClient.getTournamentsStartingAfter(any(), 128, 1) }
@@ -595,13 +584,11 @@ class TournamentRepositoryImplTest {
                     every { tournamentMapper.toDomain(dto) } returns page1Tournaments[index]
                 }
 
-                // When & Then
-                val thrownException =
-                    assertThrows(RuntimeException::class.java) {
-                        runBlocking { repository.getActiveTournamentCandidates() }
-                    }
+                // Then
+                assertThatThrownBy { runBlocking { repository.getActiveTournamentCandidates() } }
+                    .isInstanceOf(RuntimeException::class.java)
+                    .hasMessage("Network error on page 2")
 
-                assertEquals("Network error on page 2", thrownException.message)
                 coVerify(exactly = 1) { startGgClient.getTournamentsStartingAfter(any(), 128, 1) }
                 coVerify(exactly = 1) { startGgClient.getTournamentsStartingAfter(any(), 128, 2) }
                 verify(exactly = 128) { tournamentMapper.toDomain(any()) }

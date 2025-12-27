@@ -7,11 +7,10 @@ import com.cp0.roa2companion.domain.repository.TournamentRepository
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertThrows
-import org.junit.jupiter.api.Assertions.assertTrue
+import org.assertj.core.api.Assertions.assertThat
+import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
@@ -45,13 +44,13 @@ class GetActiveTournamentsUseCaseTest {
                 val result = useCase.execute()
 
                 // Then
-                assertEquals(1, result.page)
-                assertEquals(20, result.size)
-                assertEquals(2, result.totalElements)
-                assertEquals(2, result.content.size)
-                assertEquals(1, result.totalPages)
-                assertFalse(result.hasNext)
-                assertFalse(result.hasPrevious)
+                assertThat(result.page).isEqualTo(1)
+                assertThat(result.size).isEqualTo(20)
+                assertThat(result.totalElements).isEqualTo(2)
+                assertThat(result.content).hasSize(2)
+                assertThat(result.totalPages).isEqualTo(1)
+                assertThat(result.hasNext).isFalse()
+                assertThat(result.hasPrevious).isFalse()
 
                 coVerify(exactly = 1) { tournamentRepository.getActiveTournamentCandidates() }
             }
@@ -69,17 +68,15 @@ class GetActiveTournamentsUseCaseTest {
                 val result = useCase.execute(page = 2, size = 3)
 
                 // Then
-                assertEquals(2, result.page)
-                assertEquals(3, result.size)
-                assertEquals(5, result.totalElements)
-                assertEquals(2, result.content.size) // Page 1 has 2 items (items 3-4 of 5 total)
-                assertEquals(2, result.totalPages)
-                assertFalse(result.hasNext)
-                assertTrue(result.hasPrevious)
-
-                // Verify content is correctly paginated
-                assertEquals(4L, result.content[0].id)
-                assertEquals(5L, result.content[1].id)
+                assertThat(result.page).isEqualTo(2)
+                assertThat(result.size).isEqualTo(3)
+                assertThat(result.totalElements).isEqualTo(5)
+                assertThat(result.content).hasSize(2)
+                assertThat(result.totalPages).isEqualTo(2)
+                assertThat(result.hasNext).isFalse()
+                assertThat(result.hasPrevious).isTrue()
+                assertThat(result.content[0].id).isEqualTo(4L)
+                assertThat(result.content[1].id).isEqualTo(5L)
 
                 coVerify(exactly = 1) { tournamentRepository.getActiveTournamentCandidates() }
             }
@@ -125,13 +122,13 @@ class GetActiveTournamentsUseCaseTest {
                 val result = useCase.execute()
 
                 // Then
-                assertEquals(1, result.page)
-                assertEquals(20, result.size)
-                assertEquals(0, result.totalElements)
-                assertEquals(0, result.content.size)
-                assertEquals(0, result.totalPages)
-                assertFalse(result.hasNext)
-                assertFalse(result.hasPrevious)
+                assertThat(result.page).isEqualTo(1)
+                assertThat(result.size).isEqualTo(20)
+                assertThat(result.totalElements).isZero()
+                assertThat(result.content).isEmpty()
+                assertThat(result.totalPages).isZero()
+                assertThat(result.hasNext).isFalse()
+                assertThat(result.hasPrevious).isFalse()
 
                 coVerify(exactly = 1) { tournamentRepository.getActiveTournamentCandidates() }
             }
@@ -146,13 +143,13 @@ class GetActiveTournamentsUseCaseTest {
                 val result = useCase.execute()
 
                 // Then
-                assertEquals(1, result.page)
-                assertEquals(20, result.size)
-                assertEquals(0, result.totalElements)
-                assertEquals(0, result.content.size)
-                assertEquals(0, result.totalPages)
-                assertFalse(result.hasNext)
-                assertFalse(result.hasPrevious)
+                assertThat(result.page).isEqualTo(1)
+                assertThat(result.size).isEqualTo(20)
+                assertThat(result.totalElements).isZero()
+                assertThat(result.content).isEmpty()
+                assertThat(result.totalPages).isZero()
+                assertThat(result.hasNext).isFalse()
+                assertThat(result.hasPrevious).isFalse()
 
                 coVerify(exactly = 1) { tournamentRepository.getActiveTournamentCandidates() }
             }
@@ -170,13 +167,13 @@ class GetActiveTournamentsUseCaseTest {
                 val result = useCase.execute(page = 10, size = 20)
 
                 // Then
-                assertEquals(10, result.page)
-                assertEquals(20, result.size)
-                assertEquals(2, result.totalElements)
-                assertEquals(0, result.content.size) // No content for page 10
-                assertEquals(1, result.totalPages)
-                assertFalse(result.hasNext)
-                assertTrue(result.hasPrevious)
+                assertThat(result.page).isEqualTo(10)
+                assertThat(result.size).isEqualTo(20)
+                assertThat(result.totalElements).isEqualTo(2)
+                assertThat(result.content).isEmpty()
+                assertThat(result.totalPages).isEqualTo(1)
+                assertThat(result.hasNext).isFalse()
+                assertThat(result.hasPrevious).isTrue()
 
                 coVerify(exactly = 1) { tournamentRepository.getActiveTournamentCandidates() }
             }
@@ -194,16 +191,14 @@ class GetActiveTournamentsUseCaseTest {
                 val result = useCase.execute(page = 3, size = 1)
 
                 // Then
-                assertEquals(3, result.page)
-                assertEquals(1, result.size)
-                assertEquals(5, result.totalElements)
-                assertEquals(1, result.content.size)
-                assertEquals(5, result.totalPages)
-                assertTrue(result.hasNext)
-                assertTrue(result.hasPrevious)
-
-                // Verify correct tournament is returned (3rd tournament)
-                assertEquals(3L, result.content[0].id)
+                assertThat(result.page).isEqualTo(3)
+                assertThat(result.size).isEqualTo(1)
+                assertThat(result.totalElements).isEqualTo(5)
+                assertThat(result.content).hasSize(1)
+                assertThat(result.totalPages).isEqualTo(5)
+                assertThat(result.hasNext).isTrue()
+                assertThat(result.hasPrevious).isTrue()
+                assertThat(result.content[0].id).isEqualTo(3L)
 
                 coVerify(exactly = 1) { tournamentRepository.getActiveTournamentCandidates() }
             }
@@ -221,16 +216,14 @@ class GetActiveTournamentsUseCaseTest {
                 val result = useCase.execute(page = 3, size = 5)
 
                 // Then
-                assertEquals(3, result.page)
-                assertEquals(5, result.size)
-                assertEquals(20, result.totalElements)
-                assertEquals(5, result.content.size)
-                assertEquals(4, result.totalPages)
-                assertTrue(result.hasNext)
-                assertTrue(result.hasPrevious)
-
-                // Verify correct tournament is returned (11th tournament)
-                assertEquals(11L, result.content[0].id)
+                assertThat(result.page).isEqualTo(3)
+                assertThat(result.size).isEqualTo(5)
+                assertThat(result.totalElements).isEqualTo(20)
+                assertThat(result.content).hasSize(5)
+                assertThat(result.totalPages).isEqualTo(4)
+                assertThat(result.hasNext).isTrue()
+                assertThat(result.hasPrevious).isTrue()
+                assertThat(result.content[0].id).isEqualTo(11L)
 
                 coVerify(exactly = 1) { tournamentRepository.getActiveTournamentCandidates() }
             }
@@ -311,17 +304,12 @@ class GetActiveTournamentsUseCaseTest {
                 val result = useCase.execute()
 
                 // Then
-                assertEquals(2, result.totalElements)
-                assertEquals(2, result.content.size)
+                assertThat(result.totalElements).isEqualTo(2)
+                assertThat(result.content).hasSize(2)
 
-                // Verify only the correct tournaments are included
                 val returnedIds = result.content.map { it.id }
-                assertTrue(returnedIds.contains(1L))
-                assertTrue(returnedIds.contains(2L))
-                assertFalse(returnedIds.contains(3L))
-                assertFalse(returnedIds.contains(4L))
-                assertFalse(returnedIds.contains(5L))
-                assertFalse(returnedIds.contains(6L))
+                assertThat(returnedIds).contains(1L, 2L)
+                assertThat(returnedIds).doesNotContain(3L, 5L, 6L)
 
                 coVerify(exactly = 1) { tournamentRepository.getActiveTournamentCandidates() }
             }
@@ -331,48 +319,40 @@ class GetActiveTournamentsUseCaseTest {
     @DisplayName("parameter validation")
     inner class ParameterValidation {
         @Test
-        fun `should throw exception when page is negative`() {
-            // Given & When & Then
-            assertThrows(IllegalArgumentException::class.java) {
-                runTest { useCase.execute(page = -1) }
+        fun `should throw exception when page is negative`() =
+            runTest {
+                // Then
+                assertThatThrownBy { runBlocking { useCase.execute(page = -1) } }
+                    .isInstanceOf(IllegalArgumentException::class.java)
+                    .hasMessage("page must be greater than 0")
             }
-                .also { exception ->
-                    assertEquals("page must be greater than 0", exception.message)
-                }
-        }
 
         @Test
-        fun `should throw exception when page is zero`() {
-            // Given & When & Then
-            assertThrows(IllegalArgumentException::class.java) {
-                runTest { useCase.execute(page = 0) }
+        fun `should throw exception when page is zero`() =
+            runTest {
+                // Given & When & Then
+                assertThatThrownBy { runBlocking { useCase.execute(page = 0) } }
+                    .isInstanceOf(IllegalArgumentException::class.java)
+                    .hasMessage("page must be greater than 0")
             }
-                .also { exception ->
-                    assertEquals("page must be greater than 0", exception.message)
-                }
-        }
 
         @Test
-        fun `should throw exception when size is zero`() {
-            // Given & When & Then
-            assertThrows(IllegalArgumentException::class.java) {
-                runTest { useCase.execute(size = 0) }
+        fun `should throw exception when size is zero`() =
+            runTest {
+                // Then
+                assertThatThrownBy { runBlocking { useCase.execute(size = 0) } }
+                    .isInstanceOf(IllegalArgumentException::class.java)
+                    .hasMessage("size must be between 1 and 100")
             }
-                .also { exception ->
-                    assertEquals("size must be between 1 and 100", exception.message)
-                }
-        }
 
         @Test
-        fun `should throw exception when size is greater than 100`() {
-            // Given & When & Then
-            assertThrows(IllegalArgumentException::class.java) {
-                runTest { useCase.execute(size = 101) }
+        fun `should throw exception when size is greater than 100`() =
+            runTest {
+                // Then
+                assertThatThrownBy { runBlocking { useCase.execute(size = 101) } }
+                    .isInstanceOf(IllegalArgumentException::class.java)
+                    .hasMessage("size must be between 1 and 100")
             }
-                .also { exception ->
-                    assertEquals("size must be between 1 and 100", exception.message)
-                }
-        }
 
         @Test
         fun `should accept boundary values for size`() =
@@ -380,10 +360,11 @@ class GetActiveTournamentsUseCaseTest {
                 // Given
                 coEvery { tournamentRepository.getActiveTournamentCandidates() } returns emptyList()
 
-                // When & Then - should not throw exceptions
+                // When
                 useCase.execute(size = 1)
                 useCase.execute(size = 100)
 
+                // Then
                 coVerify(exactly = 2) { tournamentRepository.getActiveTournamentCandidates() }
             }
     }
@@ -433,11 +414,11 @@ class GetActiveTournamentsUseCaseTest {
                 val result = useCase.execute()
 
                 // Then
-                assertEquals(1, result.totalElements)
-                assertEquals(1L, result.content[0].id)
-                assertEquals(2, result.content[0].events.size)
-                assertEquals("Singles Event", result.content[0].events[0].name)
-                assertEquals("Doubles Event", result.content[0].events[1].name)
+                assertThat(result.totalElements).isEqualTo(1)
+                assertThat(result.content[0].id).isEqualTo(1L)
+                assertThat(result.content[0].events).hasSize(2)
+                assertThat(result.content[0].events[0].name).isEqualTo("Singles Event")
+                assertThat(result.content[0].events[1].name).isEqualTo("Doubles Event")
 
                 coVerify(exactly = 1) { tournamentRepository.getActiveTournamentCandidates() }
             }
@@ -445,7 +426,7 @@ class GetActiveTournamentsUseCaseTest {
         @Test
         fun `should maintain correct pagination metadata for partial last page`() =
             runTest {
-                // Given: 7 tournaments, requesting page 3 with size 3
+                // Given
                 val now = Instant.now()
                 val tournaments = createTournamentList(7, now)
 
@@ -455,16 +436,14 @@ class GetActiveTournamentsUseCaseTest {
                 val result = useCase.execute(page = 3, size = 3)
 
                 // Then
-                assertEquals(3, result.page)
-                assertEquals(3, result.size)
-                assertEquals(7, result.totalElements)
-                assertEquals(1, result.content.size) // Last page has only 1 item
-                assertEquals(3, result.totalPages) // (7 + 3 - 1) / 3 = 3
-                assertFalse(result.hasNext)
-                assertTrue(result.hasPrevious)
-
-                // Verify correct tournament is returned (7th tournament, 0-indexed as 6)
-                assertEquals(7L, result.content[0].id)
+                assertThat(result.page).isEqualTo(3)
+                assertThat(result.size).isEqualTo(3)
+                assertThat(result.totalElements).isEqualTo(7)
+                assertThat(result.content).hasSize(1)
+                assertThat(result.totalPages).isEqualTo(3)
+                assertThat(result.hasNext).isFalse()
+                assertThat(result.hasPrevious).isTrue()
+                assertThat(result.content[0].id).isEqualTo(7L)
 
                 coVerify(exactly = 1) { tournamentRepository.getActiveTournamentCandidates() }
             }
@@ -474,16 +453,19 @@ class GetActiveTournamentsUseCaseTest {
     @DisplayName("repository integration")
     inner class RepositoryIntegration {
         @Test
-        fun `should handle repository exceptions gracefully`() {
-            // Given
-            coEvery { tournamentRepository.getActiveTournamentCandidates() } throws
-                RuntimeException("Repository error")
+        fun `should handle repository exceptions gracefully`() =
+            runTest {
+                // Given
+                coEvery { tournamentRepository.getActiveTournamentCandidates() } throws
+                    RuntimeException("Repository error")
 
-            // When & Then
-            assertThrows(RuntimeException::class.java) { runTest { useCase.execute() } }
+                // Then
+                assertThatThrownBy { runBlocking { useCase.execute() } }
+                    .isInstanceOf(RuntimeException::class.java)
+                    .hasMessage("Repository error")
 
-            coVerify(exactly = 1) { tournamentRepository.getActiveTournamentCandidates() }
-        }
+                coVerify(exactly = 1) { tournamentRepository.getActiveTournamentCandidates() }
+            }
 
         @Test
         fun `should call repository exactly once per execution`() =

@@ -14,8 +14,9 @@ import io.mockk.coVerify
 import io.mockk.mockk
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertNotNull
+import kotlinx.coroutines.test.runTest
+import org.assertj.core.api.Assertions.assertThat
+import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
@@ -61,7 +62,6 @@ class TournamentCacheConfigTest {
                 startgg = mockk<StartGgProperties>(),
                 cache =
                     CacheProperties(
-                        // Short TTL for testing
                         ttl = Duration.ofSeconds(2),
                         maxSize = 10,
                         recordStats = true,
@@ -79,7 +79,7 @@ class TournamentCacheConfigTest {
             val cache = config.tournamentCache(tournamentRepository)
 
             // Then
-            assertNotNull(cache)
+            assertThat(cache).isNotNull
         }
 
         @Test
@@ -90,20 +90,18 @@ class TournamentCacheConfigTest {
 
                 val cache = config.tournamentCache(tournamentRepository)
 
-                // When - Initial load
+                // When
                 cache.get(TournamentCacheKey.ACTIVE_TOURNAMENTS_CANDIDATES).get()
 
-                // Then - Should call repository once
+                // Then
                 coVerify(exactly = 1) { tournamentRepository.getActiveTournamentCandidates() }
 
-                // When - Wait for TTL to expire
-                delay(2500) // Wait longer than TTL (2s)
+                // When
+                delay(2500)
                 cache.get(TournamentCacheKey.ACTIVE_TOURNAMENTS_CANDIDATES).get()
-
-                // Give refresh time to complete
                 delay(100)
 
-                // Then - Should have triggered refresh (total 2 calls)
+                // Then
                 coVerify(atLeast = 2) { tournamentRepository.getActiveTournamentCandidates() }
             }
     }
@@ -113,7 +111,7 @@ class TournamentCacheConfigTest {
     inner class CacheLoading {
         @Test
         fun `should load data from repository on first access`() =
-            runBlocking {
+            runTest {
                 // Given
                 coEvery { tournamentRepository.getActiveTournamentCandidates() } returns mockTournaments
 
@@ -123,33 +121,33 @@ class TournamentCacheConfigTest {
                 val result = cache.get(TournamentCacheKey.ACTIVE_TOURNAMENTS_CANDIDATES).get()
 
                 // Then
-                assertEquals(mockTournaments, result)
+                assertThat(result).isEqualTo(mockTournaments)
                 coVerify(exactly = 1) { tournamentRepository.getActiveTournamentCandidates() }
             }
 
         @Test
         fun `should return cached data on subsequent accesses`() =
-            runBlocking {
+            runTest {
                 // Given
                 coEvery { tournamentRepository.getActiveTournamentCandidates() } returns mockTournaments
 
                 val cache = config.tournamentCache(tournamentRepository)
 
-                // When - Multiple accesses
+                // When
                 val result1 = cache.get(TournamentCacheKey.ACTIVE_TOURNAMENTS_CANDIDATES).get()
                 val result2 = cache.get(TournamentCacheKey.ACTIVE_TOURNAMENTS_CANDIDATES).get()
                 val result3 = cache.get(TournamentCacheKey.ACTIVE_TOURNAMENTS_CANDIDATES).get()
 
-                // Then - Same data, only one repository call
-                assertEquals(mockTournaments, result1)
-                assertEquals(mockTournaments, result2)
-                assertEquals(mockTournaments, result3)
+                // Then
+                assertThat(result1).isEqualTo(mockTournaments)
+                assertThat(result2).isEqualTo(mockTournaments)
+                assertThat(result3).isEqualTo(mockTournaments)
                 coVerify(exactly = 1) { tournamentRepository.getActiveTournamentCandidates() }
             }
 
         @Test
         fun `should handle empty list from repository`() =
-            runBlocking {
+            runTest {
                 // Given
                 coEvery { tournamentRepository.getActiveTournamentCandidates() } returns emptyList()
 
@@ -159,7 +157,7 @@ class TournamentCacheConfigTest {
                 val result = cache.get(TournamentCacheKey.ACTIVE_TOURNAMENTS_CANDIDATES).get()
 
                 // Then
-                assertEquals(emptyList<Tournament>(), result)
+                assertThat(result).isEmpty()
                 coVerify(exactly = 1) { tournamentRepository.getActiveTournamentCandidates() }
             }
     }
@@ -181,59 +179,47 @@ class TournamentCacheConfigTest {
                     )
 
                 coEvery { tournamentRepository.getActiveTournamentCandidates() } returnsMany
-                    listOf(
-                        firstBatch,
-                        secondBatch,
-                    )
+                    listOf(firstBatch, secondBatch)
 
                 val cache = config.tournamentCache(tournamentRepository)
 
-                // When - Initial load
+                // When
                 val initialResult = cache.get(TournamentCacheKey.ACTIVE_TOURNAMENTS_CANDIDATES).get()
-                assertEquals("Test Tournament", initialResult[0].name)
-                assertEquals(100, initialResult[0].numAttendees)
+                assertThat(initialResult[0].name).isEqualTo("Test Tournament")
+                assertThat(initialResult[0].numAttendees).isEqualTo(100)
 
-                // Wait for TTL to expire and trigger refresh
                 delay(2500)
-
-                // Access again to trigger refresh check
                 cache.get(TournamentCacheKey.ACTIVE_TOURNAMENTS_CANDIDATES).get()
-
-                // Give the background refresh time to complete
                 delay(100)
 
-                // Then - Should get updated data
+                // Then
                 val refreshedResult = cache.get(TournamentCacheKey.ACTIVE_TOURNAMENTS_CANDIDATES).get()
-                assertEquals("Updated Tournament", refreshedResult[0].name)
-                assertEquals(200, refreshedResult[0].numAttendees)
+                assertThat(refreshedResult[0].name).isEqualTo("Updated Tournament")
+                assertThat(refreshedResult[0].numAttendees).isEqualTo(200)
             }
 
         @Test
         fun `should serve stale data while refreshing`() =
-            runBlocking {
+            runTest {
                 // Given
                 coEvery { tournamentRepository.getActiveTournamentCandidates() } coAnswers {
-                    // Simulate slow refresh
                     delay(500)
                     mockTournaments
                 }
 
                 val cache = config.tournamentCache(tournamentRepository)
 
-                // When - Initial load
+                // When
                 cache.get(TournamentCacheKey.ACTIVE_TOURNAMENTS_CANDIDATES).get()
-
-                // Wait for refresh to be needed
                 delay(2100)
 
-                // Then - Should return stale data immediately, not wait for refresh
+                // Then
                 val startTime = System.currentTimeMillis()
                 val result = cache.get(TournamentCacheKey.ACTIVE_TOURNAMENTS_CANDIDATES).get()
                 val duration = System.currentTimeMillis() - startTime
 
-                assertEquals(mockTournaments, result)
-                // Should be fast (< 100ms), not wait for 500ms refresh
-                assert(duration < 100) { "Expected fast response (stale data), but took ${duration}ms" }
+                assertThat(result).isEqualTo(mockTournaments)
+                assertThat(duration).isLessThan(100)
             }
     }
 
@@ -242,21 +228,18 @@ class TournamentCacheConfigTest {
     inner class ErrorHandling {
         @Test
         fun `should propagate repository exceptions`() =
-            runBlocking {
+            runTest {
                 // Given
                 coEvery { tournamentRepository.getActiveTournamentCandidates() } throws
                     RuntimeException("API Error")
 
                 val cache = config.tournamentCache(tournamentRepository)
 
-                // When
-                try {
+                // Then
+                assertThatThrownBy {
                     cache.get(TournamentCacheKey.ACTIVE_TOURNAMENTS_CANDIDATES).get()
-                    throw AssertionError("Expected exception to be thrown")
-                } catch (e: Exception) {
-                    // Then
-                    assertEquals("API Error", e.cause?.message)
-                }
+                }.hasCauseInstanceOf(RuntimeException::class.java)
+                    .hasStackTraceContaining("API Error")
             }
     }
 
@@ -265,7 +248,7 @@ class TournamentCacheConfigTest {
     inner class CacheStatistics {
         @Test
         fun `should record cache statistics when enabled`() =
-            runBlocking {
+            runTest {
                 // Given
                 coEvery { tournamentRepository.getActiveTournamentCandidates() } returns mockTournaments
 
@@ -277,8 +260,8 @@ class TournamentCacheConfigTest {
 
                 // Then
                 val stats = cache.synchronous().asMap()
-                assertNotNull(stats)
-                assertEquals(1, stats.size) // One cache entry
+                assertThat(stats).isNotNull
+                assertThat(stats).hasSize(1)
             }
     }
 
@@ -287,7 +270,7 @@ class TournamentCacheConfigTest {
     inner class CacheWarmerTests {
         @Test
         fun `should warm cache on startup`() =
-            runBlocking {
+            runTest {
                 // Given
                 coEvery { tournamentRepository.getActiveTournamentCandidates() } returns mockTournaments
 
@@ -296,11 +279,9 @@ class TournamentCacheConfigTest {
 
                 // When
                 warmer.warmCache()
-
-                // Give async load time to complete
                 delay(100)
 
-                // Then - Cache should be populated
+                // Then
                 coVerify(atLeast = 1) { tournamentRepository.getActiveTournamentCandidates() }
             }
     }

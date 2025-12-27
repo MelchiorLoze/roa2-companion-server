@@ -9,13 +9,14 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
 import kotlinx.coroutines.runBlocking
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertThrows
+import kotlinx.coroutines.test.runTest
+import org.assertj.core.api.Assertions.assertThat
+import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
-import java.net.URL
+import java.net.URI
 import java.time.Instant
 import java.util.concurrent.CompletableFuture
 
@@ -34,7 +35,7 @@ class CachedTournamentRepositoryTest {
     inner class GetActiveTournamentCandidates {
         @Test
         fun `should return tournaments from cache`() =
-            runBlocking {
+            runTest {
                 // Given
                 val expectedTournaments =
                     listOf(
@@ -60,13 +61,13 @@ class CachedTournamentRepositoryTest {
                 val result = cachedRepository.getActiveTournamentCandidates()
 
                 // Then
-                assertEquals(expectedTournaments, result)
+                assertThat(result).isEqualTo(expectedTournaments)
                 coVerify(exactly = 1) { tournamentCache.get(TournamentCacheKey.ACTIVE_TOURNAMENTS_CANDIDATES) }
             }
 
         @Test
         fun `should return empty list when cache returns empty`() =
-            runBlocking {
+            runTest {
                 // Given
                 coEvery { tournamentCache.get(TournamentCacheKey.ACTIVE_TOURNAMENTS_CANDIDATES) } returns
                     CompletableFuture.completedFuture(emptyList())
@@ -75,13 +76,13 @@ class CachedTournamentRepositoryTest {
                 val result = cachedRepository.getActiveTournamentCandidates()
 
                 // Then
-                assertEquals(emptyList<Tournament>(), result)
+                assertThat(result).isEmpty()
                 coVerify(exactly = 1) { tournamentCache.get(TournamentCacheKey.ACTIVE_TOURNAMENTS_CANDIDATES) }
             }
 
         @Test
         fun `should return multiple tournaments with complete data`() =
-            runBlocking {
+            runTest {
                 // Given
                 val now = Instant.now()
                 val expectedTournaments =
@@ -90,7 +91,7 @@ class CachedTournamentRepositoryTest {
                             id = 1L,
                             name = "Tournament 1",
                             slug = "tournament-1",
-                            imageUrl = URL("https://example.com/image1.png"),
+                            imageUrl = URI("https://example.com/image1.png").toURL(),
                             countryCode = CountryCode.US,
                             isOnline = false,
                             numAttendees = 150,
@@ -137,28 +138,24 @@ class CachedTournamentRepositoryTest {
                 val result = cachedRepository.getActiveTournamentCandidates()
 
                 // Then
-                assertEquals(2, result.size)
-                assertEquals(expectedTournaments, result)
-
-                // Verify first tournament
-                assertEquals(1L, result[0].id)
-                assertEquals("Tournament 1", result[0].name)
-                assertEquals(CountryCode.US, result[0].countryCode)
-                assertEquals(false, result[0].isOnline)
-                assertEquals(1, result[0].events.size)
-
-                // Verify second tournament
-                assertEquals(2L, result[1].id)
-                assertEquals("Tournament 2", result[1].name)
-                assertEquals(CountryCode.JP, result[1].countryCode)
-                assertEquals(true, result[1].isOnline)
+                assertThat(result).hasSize(2)
+                assertThat(result).isEqualTo(expectedTournaments)
+                assertThat(result[0].id).isEqualTo(1L)
+                assertThat(result[0].name).isEqualTo("Tournament 1")
+                assertThat(result[0].countryCode).isEqualTo(CountryCode.US)
+                assertThat(result[0].isOnline).isFalse()
+                assertThat(result[0].events).hasSize(1)
+                assertThat(result[1].id).isEqualTo(2L)
+                assertThat(result[1].name).isEqualTo("Tournament 2")
+                assertThat(result[1].countryCode).isEqualTo(CountryCode.JP)
+                assertThat(result[1].isOnline).isTrue()
 
                 coVerify(exactly = 1) { tournamentCache.get(TournamentCacheKey.ACTIVE_TOURNAMENTS_CANDIDATES) }
             }
 
         @Test
         fun `should use correct cache key`() =
-            runBlocking {
+            runTest {
                 // Given
                 val tournaments = emptyList<Tournament>()
                 coEvery { tournamentCache.get(TournamentCacheKey.ACTIVE_TOURNAMENTS_CANDIDATES) } returns
@@ -167,30 +164,28 @@ class CachedTournamentRepositoryTest {
                 // When
                 cachedRepository.getActiveTournamentCandidates()
 
-                // Then - Verify the exact cache key was used
+                // Then
                 coVerify(exactly = 1) { tournamentCache.get(TournamentCacheKey.ACTIVE_TOURNAMENTS_CANDIDATES) }
             }
 
         @Test
         fun `should propagate exceptions from cache`() =
-            runBlocking {
+            runTest {
                 // Given
                 val exception = RuntimeException("Cache error")
                 coEvery { tournamentCache.get(TournamentCacheKey.ACTIVE_TOURNAMENTS_CANDIDATES) } throws exception
 
-                // When/Then
-                val thrown =
-                    assertThrows(RuntimeException::class.java) {
-                        runBlocking { cachedRepository.getActiveTournamentCandidates() }
-                    }
+                // Then
+                assertThatThrownBy { runBlocking { cachedRepository.getActiveTournamentCandidates() } }
+                    .isInstanceOf(RuntimeException::class.java)
+                    .hasMessage("Cache error")
 
-                assertEquals("Cache error", thrown.message)
                 coVerify(exactly = 1) { tournamentCache.get(TournamentCacheKey.ACTIVE_TOURNAMENTS_CANDIDATES) }
             }
 
         @Test
         fun `should handle failed CompletableFuture from cache`() =
-            runBlocking {
+            runTest {
                 // Given
                 val exception = RuntimeException("Cache load failed")
                 val failedFuture = CompletableFuture<List<Tournament>>()
@@ -198,13 +193,10 @@ class CachedTournamentRepositoryTest {
 
                 coEvery { tournamentCache.get(TournamentCacheKey.ACTIVE_TOURNAMENTS_CANDIDATES) } returns failedFuture
 
-                // When/Then
-                val thrown =
-                    assertThrows(RuntimeException::class.java) {
-                        runBlocking { cachedRepository.getActiveTournamentCandidates() }
-                    }
-
-                assertEquals("Cache load failed", thrown.message)
+                // Then
+                assertThatThrownBy { runBlocking { cachedRepository.getActiveTournamentCandidates() } }
+                    .isInstanceOf(RuntimeException::class.java)
+                    .hasMessage("Cache load failed")
             }
     }
 
@@ -213,7 +205,7 @@ class CachedTournamentRepositoryTest {
     inner class CacheIntegration {
         @Test
         fun `should await CompletableFuture from cache`() =
-            runBlocking {
+            runTest {
                 // Given
                 val tournaments =
                     listOf(
@@ -232,10 +224,9 @@ class CachedTournamentRepositoryTest {
                         ),
                     )
 
-                // Create a future that completes after a delay (simulating async cache load)
                 val future =
                     CompletableFuture.supplyAsync {
-                        Thread.sleep(10) // Small delay
+                        Thread.sleep(10)
                         tournaments
                     }
 
@@ -244,8 +235,8 @@ class CachedTournamentRepositoryTest {
                 // When
                 val result = cachedRepository.getActiveTournamentCandidates()
 
-                // Then - Should have waited for the future and returned the result
-                assertEquals(tournaments, result)
+                // Then
+                assertThat(result).isEqualTo(tournaments)
             }
     }
 }
