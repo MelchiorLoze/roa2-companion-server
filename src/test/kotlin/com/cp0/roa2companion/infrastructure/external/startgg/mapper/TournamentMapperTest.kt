@@ -74,9 +74,9 @@ class TournamentMapperTest {
     @Test
     fun `should map tournament dto with zero attendees`() {
         // Given
-        var now = Instant.now()
-        var tomorrow = now.plus(1, ChronoUnit.DAYS)
-        var dto =
+        val now = Instant.now()
+        val tomorrow = now.plus(1, ChronoUnit.DAYS)
+        val dto =
             TournamentDto(
                 id = 123,
                 name = "Test Tournament",

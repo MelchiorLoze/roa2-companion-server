@@ -21,12 +21,19 @@ class StartGgClient(
     private val appProperties: AppProperties,
 ) {
     private val logger = LoggerFactory.getLogger(StartGgClient::class.java)
+    private val startGgWebClient: WebClient
 
     init {
         val token = appProperties.startgg.api.token
         require(token.isNotBlank()) {
             "StartGG API token is not set. Please set the APP_START_GG_API_TOKEN environment variable."
         }
+
+        startGgWebClient =
+            webClient.mutate()
+                .baseUrl(appProperties.startgg.api.url)
+                .defaultHeader("Authorization", "Bearer $token")
+                .build()
     }
 
     suspend fun getTournamentsStartingAfter(
@@ -79,12 +86,8 @@ class StartGgClient(
             }
             """.trimIndent()
 
-        val apiConfig = appProperties.startgg.api
-
-        return webClient
+        return startGgWebClient
             .post()
-            .uri(apiConfig.url)
-            .header("Authorization", "Bearer ${apiConfig.token}")
             .bodyValue(mapOf("query" to query))
             .retrieve()
             .awaitBody<StartGgResponse>()

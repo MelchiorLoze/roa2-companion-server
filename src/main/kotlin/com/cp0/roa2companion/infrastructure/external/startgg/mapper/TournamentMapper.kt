@@ -42,7 +42,7 @@ class TournamentMapper {
         startDate: Long,
         endDate: Long,
     ): TournamentState {
-        var now = Instant.now().epochSecond
+        val now = Instant.now().epochSecond
         return when {
             endDate < now -> TournamentState.COMPLETED
             startDate > now -> TournamentState.UPCOMING
