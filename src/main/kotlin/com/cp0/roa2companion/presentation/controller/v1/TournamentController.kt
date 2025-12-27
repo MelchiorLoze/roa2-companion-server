@@ -1,6 +1,6 @@
 package com.cp0.roa2companion.presentation.controller.v1
 
-import com.cp0.roa2companion.application.usecase.GetTournamentsUseCase
+import com.cp0.roa2companion.application.usecase.GetActiveTournamentsUseCase
 import com.cp0.roa2companion.domain.entity.Tournament
 import com.cp0.roa2companion.domain.model.PaginatedResult
 import kotlinx.coroutines.runBlocking
@@ -15,15 +15,15 @@ import org.springframework.web.bind.annotation.RestController
 @RequestMapping("/api/v1/tournaments")
 @CrossOrigin(origins = ["*"])
 class TournamentController(
-    private val getTournamentsUseCase: GetTournamentsUseCase,
+    private val getActiveTournamentsUseCase: GetActiveTournamentsUseCase,
 ) {
-    @GetMapping
-    fun getTournaments(
+    @GetMapping("active")
+    fun getActiveTournaments(
         @RequestParam(defaultValue = "1") page: Int,
         @RequestParam(defaultValue = "20") size: Int,
     ): ResponseEntity<PaginatedResult<Tournament>> =
         runBlocking {
-            val paginatedResult = getTournamentsUseCase.execute(page, size)
+            val paginatedResult = getActiveTournamentsUseCase.execute(page, size)
             ResponseEntity.ok(paginatedResult)
         }
 }

@@ -19,14 +19,14 @@ import org.junit.jupiter.api.Test
 import java.time.Instant
 import java.time.temporal.ChronoUnit
 
-class GetTournamentsUseCaseTest {
+class GetActiveTournamentsUseCaseTest {
     private lateinit var tournamentRepository: TournamentRepository
-    private lateinit var useCase: GetTournamentsUseCase
+    private lateinit var useCase: GetActiveTournamentsUseCase
 
     @BeforeEach
     fun setUp() {
         tournamentRepository = mockk()
-        useCase = GetTournamentsUseCase(tournamentRepository)
+        useCase = GetActiveTournamentsUseCase(tournamentRepository)
     }
 
     @Nested
@@ -39,7 +39,7 @@ class GetTournamentsUseCaseTest {
                 val now = Instant.now()
                 val tournaments = createTournamentList(2, now)
 
-                coEvery { tournamentRepository.getAllTournaments() } returns tournaments
+                coEvery { tournamentRepository.getActiveTournamentCandidates() } returns tournaments
 
                 // When
                 val result = useCase.execute()
@@ -53,7 +53,7 @@ class GetTournamentsUseCaseTest {
                 assertFalse(result.hasNext)
                 assertFalse(result.hasPrevious)
 
-                coVerify(exactly = 1) { tournamentRepository.getAllTournaments() }
+                coVerify(exactly = 1) { tournamentRepository.getActiveTournamentCandidates() }
             }
 
         @Test
@@ -63,7 +63,7 @@ class GetTournamentsUseCaseTest {
                 val now = Instant.now()
                 val tournaments = createTournamentList(5, now)
 
-                coEvery { tournamentRepository.getAllTournaments() } returns tournaments
+                coEvery { tournamentRepository.getActiveTournamentCandidates() } returns tournaments
 
                 // When
                 val result = useCase.execute(page = 2, size = 3)
@@ -81,7 +81,7 @@ class GetTournamentsUseCaseTest {
                 assertEquals(4L, result.content[0].id)
                 assertEquals(5L, result.content[1].id)
 
-                coVerify(exactly = 1) { tournamentRepository.getAllTournaments() }
+                coVerify(exactly = 1) { tournamentRepository.getActiveTournamentCandidates() }
             }
 
         @Test
@@ -118,7 +118,8 @@ class GetTournamentsUseCaseTest {
                         ),
                     )
 
-                coEvery { tournamentRepository.getAllTournaments() } returns inactiveTournaments
+                coEvery { tournamentRepository.getActiveTournamentCandidates() } returns
+                    inactiveTournaments
 
                 // When
                 val result = useCase.execute()
@@ -132,14 +133,14 @@ class GetTournamentsUseCaseTest {
                 assertFalse(result.hasNext)
                 assertFalse(result.hasPrevious)
 
-                coVerify(exactly = 1) { tournamentRepository.getAllTournaments() }
+                coVerify(exactly = 1) { tournamentRepository.getActiveTournamentCandidates() }
             }
 
         @Test
         fun `should handle empty tournament list from repository`() =
             runTest {
                 // Given
-                coEvery { tournamentRepository.getAllTournaments() } returns emptyList()
+                coEvery { tournamentRepository.getActiveTournamentCandidates() } returns emptyList()
 
                 // When
                 val result = useCase.execute()
@@ -153,7 +154,7 @@ class GetTournamentsUseCaseTest {
                 assertFalse(result.hasNext)
                 assertFalse(result.hasPrevious)
 
-                coVerify(exactly = 1) { tournamentRepository.getAllTournaments() }
+                coVerify(exactly = 1) { tournamentRepository.getActiveTournamentCandidates() }
             }
 
         @Test
@@ -163,7 +164,7 @@ class GetTournamentsUseCaseTest {
                 val now = Instant.now()
                 val tournaments = createTournamentList(2, now)
 
-                coEvery { tournamentRepository.getAllTournaments() } returns tournaments
+                coEvery { tournamentRepository.getActiveTournamentCandidates() } returns tournaments
 
                 // When
                 val result = useCase.execute(page = 10, size = 20)
@@ -177,7 +178,7 @@ class GetTournamentsUseCaseTest {
                 assertFalse(result.hasNext)
                 assertTrue(result.hasPrevious)
 
-                coVerify(exactly = 1) { tournamentRepository.getAllTournaments() }
+                coVerify(exactly = 1) { tournamentRepository.getActiveTournamentCandidates() }
             }
 
         @Test
@@ -187,7 +188,7 @@ class GetTournamentsUseCaseTest {
                 val now = Instant.now()
                 val tournaments = createTournamentList(5, now)
 
-                coEvery { tournamentRepository.getAllTournaments() } returns tournaments
+                coEvery { tournamentRepository.getActiveTournamentCandidates() } returns tournaments
 
                 // When
                 val result = useCase.execute(page = 3, size = 1)
@@ -204,7 +205,7 @@ class GetTournamentsUseCaseTest {
                 // Verify correct tournament is returned (3rd tournament)
                 assertEquals(3L, result.content[0].id)
 
-                coVerify(exactly = 1) { tournamentRepository.getAllTournaments() }
+                coVerify(exactly = 1) { tournamentRepository.getActiveTournamentCandidates() }
             }
 
         @Test
@@ -214,7 +215,7 @@ class GetTournamentsUseCaseTest {
                 val now = Instant.now()
                 val tournaments = createTournamentList(20, now)
 
-                coEvery { tournamentRepository.getAllTournaments() } returns tournaments
+                coEvery { tournamentRepository.getActiveTournamentCandidates() } returns tournaments
 
                 // When
                 val result = useCase.execute(page = 3, size = 5)
@@ -231,7 +232,7 @@ class GetTournamentsUseCaseTest {
                 // Verify correct tournament is returned (11th tournament)
                 assertEquals(11L, result.content[0].id)
 
-                coVerify(exactly = 1) { tournamentRepository.getAllTournaments() }
+                coVerify(exactly = 1) { tournamentRepository.getActiveTournamentCandidates() }
             }
 
         @Test
@@ -267,15 +268,6 @@ class GetTournamentsUseCaseTest {
                             now.minus(1, ChronoUnit.DAYS),
                             now.plus(1, ChronoUnit.DAYS),
                             250,
-                        ),
-                        // Should be excluded: past end date
-                        createTournament(
-                            4L,
-                            "Past Tournament",
-                            TournamentState.ONGOING,
-                            now.minus(2, ChronoUnit.DAYS),
-                            now.minus(1, ChronoUnit.HOURS),
-                            180,
                         ),
                         // Should be excluded: <20 entrants
                         createTournament(
@@ -313,7 +305,7 @@ class GetTournamentsUseCaseTest {
                         ),
                     )
 
-                coEvery { tournamentRepository.getAllTournaments() } returns allTournaments
+                coEvery { tournamentRepository.getActiveTournamentCandidates() } returns allTournaments
 
                 // When
                 val result = useCase.execute()
@@ -331,7 +323,7 @@ class GetTournamentsUseCaseTest {
                 assertFalse(returnedIds.contains(5L))
                 assertFalse(returnedIds.contains(6L))
 
-                coVerify(exactly = 1) { tournamentRepository.getAllTournaments() }
+                coVerify(exactly = 1) { tournamentRepository.getActiveTournamentCandidates() }
             }
     }
 
@@ -386,59 +378,19 @@ class GetTournamentsUseCaseTest {
         fun `should accept boundary values for size`() =
             runTest {
                 // Given
-                coEvery { tournamentRepository.getAllTournaments() } returns emptyList()
+                coEvery { tournamentRepository.getActiveTournamentCandidates() } returns emptyList()
 
                 // When & Then - should not throw exceptions
                 useCase.execute(size = 1)
                 useCase.execute(size = 100)
 
-                coVerify(exactly = 2) { tournamentRepository.getAllTournaments() }
+                coVerify(exactly = 2) { tournamentRepository.getActiveTournamentCandidates() }
             }
     }
 
     @Nested
     @DisplayName("edge cases")
     inner class EdgeCases {
-        @Test
-        fun `should handle tournaments with exact boundary conditions`() =
-            runTest {
-                // Given
-                val now = Instant.now()
-                val boundaryTournaments =
-                    listOf(
-                        // Tournament ending exactly now (should be excluded - not isAfter now)
-                        createTournament(
-                            1L,
-                            "Ending Now",
-                            TournamentState.ONGOING,
-                            now.minus(1, ChronoUnit.HOURS),
-                            now,
-                            101,
-                        ),
-                        // Tournament with exactly 101 attendees and future end (should be
-                        // included)
-                        createTournament(
-                            2L,
-                            "Min Attendees",
-                            TournamentState.ONGOING,
-                            now,
-                            now.plus(1, ChronoUnit.HOURS),
-                            101,
-                        ),
-                    )
-
-                coEvery { tournamentRepository.getAllTournaments() } returns boundaryTournaments
-
-                // When
-                val result = useCase.execute()
-
-                // Then
-                assertEquals(1, result.totalElements)
-                assertEquals(2L, result.content[0].id)
-
-                coVerify(exactly = 1) { tournamentRepository.getAllTournaments() }
-            }
-
         @Test
         fun `should handle tournaments with events`() =
             runTest {
@@ -474,7 +426,8 @@ class GetTournamentsUseCaseTest {
                         events = events,
                     )
 
-                coEvery { tournamentRepository.getAllTournaments() } returns listOf(tournament)
+                coEvery { tournamentRepository.getActiveTournamentCandidates() } returns
+                    listOf(tournament)
 
                 // When
                 val result = useCase.execute()
@@ -486,7 +439,7 @@ class GetTournamentsUseCaseTest {
                 assertEquals("Singles Event", result.content[0].events[0].name)
                 assertEquals("Doubles Event", result.content[0].events[1].name)
 
-                coVerify(exactly = 1) { tournamentRepository.getAllTournaments() }
+                coVerify(exactly = 1) { tournamentRepository.getActiveTournamentCandidates() }
             }
 
         @Test
@@ -496,7 +449,7 @@ class GetTournamentsUseCaseTest {
                 val now = Instant.now()
                 val tournaments = createTournamentList(7, now)
 
-                coEvery { tournamentRepository.getAllTournaments() } returns tournaments
+                coEvery { tournamentRepository.getActiveTournamentCandidates() } returns tournaments
 
                 // When
                 val result = useCase.execute(page = 3, size = 3)
@@ -513,7 +466,7 @@ class GetTournamentsUseCaseTest {
                 // Verify correct tournament is returned (7th tournament, 0-indexed as 6)
                 assertEquals(7L, result.content[0].id)
 
-                coVerify(exactly = 1) { tournamentRepository.getAllTournaments() }
+                coVerify(exactly = 1) { tournamentRepository.getActiveTournamentCandidates() }
             }
     }
 
@@ -523,13 +476,13 @@ class GetTournamentsUseCaseTest {
         @Test
         fun `should handle repository exceptions gracefully`() {
             // Given
-            coEvery { tournamentRepository.getAllTournaments() } throws
+            coEvery { tournamentRepository.getActiveTournamentCandidates() } throws
                 RuntimeException("Repository error")
 
             // When & Then
             assertThrows(RuntimeException::class.java) { runTest { useCase.execute() } }
 
-            coVerify(exactly = 1) { tournamentRepository.getAllTournaments() }
+            coVerify(exactly = 1) { tournamentRepository.getActiveTournamentCandidates() }
         }
 
         @Test
@@ -539,7 +492,7 @@ class GetTournamentsUseCaseTest {
                 val now = Instant.now()
                 val tournaments = createTournamentList(2, now)
 
-                coEvery { tournamentRepository.getAllTournaments() } returns tournaments
+                coEvery { tournamentRepository.getActiveTournamentCandidates() } returns tournaments
 
                 // When
                 useCase.execute()
@@ -547,7 +500,7 @@ class GetTournamentsUseCaseTest {
                 useCase.execute(size = 10)
 
                 // Then
-                coVerify(exactly = 3) { tournamentRepository.getAllTournaments() }
+                coVerify(exactly = 3) { tournamentRepository.getActiveTournamentCandidates() }
             }
     }
 

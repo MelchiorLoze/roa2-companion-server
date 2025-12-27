@@ -1,8 +1,8 @@
 package com.cp0.roa2companion.domain.model
 
 /**
- * Domain model for paginated results This belongs to the domain layer and doesn't depend on
- * presentation concerns
+ * Domain model for paginated results
+ * This belongs to the domain layer and doesn't depend on presentation concerns
  */
 data class PaginatedResult<T>(
     val content: List<T>,

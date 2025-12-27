@@ -5,8 +5,8 @@ import org.springframework.boot.context.properties.bind.ConstructorBinding
 import java.time.Duration
 
 /**
- * Configuration properties for the application This provides type-safe configuration binding with
- * validation
+ * Configuration properties for the application
+ * This provides type-safe configuration binding with validation
  */
 @ConfigurationProperties(prefix = "app")
 data class AppProperties

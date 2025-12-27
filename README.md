@@ -4,7 +4,7 @@ Backend for the [Rivals of Aether II Companion app](https://github.com/MelchiorL
 
 A clean architecture server that fetches tournament data from [start.gg GraphQL API](https://developer.start.gg/docs/intro) and exposes it through a cached REST interface. Built with **Spring Boot 3.5.5** and **Kotlin**, featuring comprehensive testing and production-ready configuration.
 
-[_How to generate a Start.gg API token_](https://developer.start.gg/docs/authentication).
+[_How to generate a start.gg API token_](https://developer.start.gg/docs/authentication).
 
 ## 🚀 Quick Start
 

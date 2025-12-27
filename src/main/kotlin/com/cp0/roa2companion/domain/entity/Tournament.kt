@@ -4,7 +4,9 @@ import com.neovisionaries.i18n.CountryCode
 import java.net.URL
 import java.time.Instant
 
-/** Tournament domain entity representing a tournament for roa2 companion app */
+/**
+ * Tournament domain entity representing a tournament for roa2 companion app
+ */
 data class Tournament(
     val id: Long,
     val name: String,
