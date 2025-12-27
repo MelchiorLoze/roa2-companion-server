@@ -27,8 +27,6 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
-import org.springframework.cache.Cache
-import org.springframework.cache.CacheManager
 import java.net.URL
 import java.time.Instant
 import java.time.temporal.ChronoUnit
@@ -36,20 +34,14 @@ import java.time.temporal.ChronoUnit
 class TournamentRepositoryImplTest {
     private lateinit var startGgClient: StartGgClient
     private lateinit var tournamentMapper: TournamentMapper
-    private lateinit var cacheManager: CacheManager
-    private lateinit var cache: Cache
     private lateinit var repository: TournamentRepositoryImpl
 
     @BeforeEach
     fun setUp() {
         startGgClient = mockk()
         tournamentMapper = mockk()
-        cacheManager = mockk()
-        cache = mockk(relaxed = true)
 
-        every { cacheManager.getCache("tournaments") } returns cache
-
-        repository = TournamentRepositoryImpl(startGgClient, tournamentMapper, cacheManager)
+        repository = TournamentRepositoryImpl(startGgClient, tournamentMapper)
     }
 
     @Nested
