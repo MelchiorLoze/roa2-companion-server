@@ -21,7 +21,7 @@ class StartGgClient(
     private val appProperties: AppProperties,
 ) {
     private val logger = LoggerFactory.getLogger(StartGgClient::class.java)
-    private val startGgWebClient: WebClient
+    private final val startGgWebClient: WebClient
 
     init {
         val token = appProperties.startgg.api.token

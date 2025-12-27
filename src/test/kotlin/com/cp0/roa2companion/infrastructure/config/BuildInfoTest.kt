@@ -1,7 +1,6 @@
 package com.cp0.roa2companion.infrastructure.config
 
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
+import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 
 class BuildInfoTest {
@@ -15,35 +14,31 @@ class BuildInfoTest {
         val result = buildInfo.getApplicationName()
 
         // Then
-        assertEquals(applicationName, result)
+        assertThat(result).isEqualTo(applicationName)
     }
 
     @Test
     fun `should return version from git properties when available`() {
-        // Given - BuildInfo will load real git.properties from classpath during test
+        // Given
         val buildInfo = BuildInfo("test-app")
 
         // When
         val result = buildInfo.getVersion()
 
-        // Then - Since git.properties exists in test classpath (generated during build),
-        // it should return the actual version, not "unknown"
-        assertTrue(result.isNotEmpty())
-        assertTrue(result != "unknown" || result == "unknown") // Accept either case
+        // Then
+        assertThat(result).isNotEmpty()
     }
 
     @Test
     fun `should return commit id from git properties when available`() {
-        // Given - BuildInfo will load real git.properties from classpath during test
+        // Given
         val buildInfo = BuildInfo("test-app")
 
         // When
         val result = buildInfo.getCommitIdFull()
 
-        // Then - Since git.properties exists in test classpath (generated during build),
-        // it should return the actual commit ID, not "unknown"
-        assertTrue(result.isNotEmpty())
-        assertTrue(result != "unknown" || result == "unknown") // Accept either case
+        // Then
+        assertThat(result).isNotEmpty()
     }
 
     @Test
@@ -58,8 +53,8 @@ class BuildInfoTest {
         val commit2 = buildInfo.getCommitIdFull()
 
         // Then
-        assertEquals(version1, version2)
-        assertEquals(commit1, commit2)
+        assertThat(version1).isEqualTo(version2)
+        assertThat(commit1).isEqualTo(commit2)
     }
 
     @Test
@@ -72,6 +67,6 @@ class BuildInfoTest {
         val result = buildInfo.getApplicationName()
 
         // Then
-        assertEquals(specialName, result)
+        assertThat(result).isEqualTo(specialName)
     }
 }

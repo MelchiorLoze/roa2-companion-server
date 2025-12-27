@@ -1,7 +1,7 @@
 package com.cp0.roa2companion.domain.entity
 
 import com.neovisionaries.i18n.CountryCode
-import org.junit.jupiter.api.Assertions.*
+import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import java.time.Instant
 import java.time.temporal.ChronoUnit
@@ -46,14 +46,14 @@ class TournamentTest {
             )
 
         // Then
-        assertEquals(id, tournament.id)
-        assertEquals(name, tournament.name)
-        assertEquals(slug, tournament.slug)
-        assertEquals(numAttendees, tournament.numAttendees)
-        assertEquals(state, tournament.state)
-        assertEquals(startAt, tournament.startAt)
-        assertEquals(endAt, tournament.endAt)
-        assertEquals(events, tournament.events)
+        assertThat(tournament.id).isEqualTo(id)
+        assertThat(tournament.name).isEqualTo(name)
+        assertThat(tournament.slug).isEqualTo(slug)
+        assertThat(tournament.numAttendees).isEqualTo(numAttendees)
+        assertThat(tournament.state).isEqualTo(state)
+        assertThat(tournament.startAt).isEqualTo(startAt)
+        assertThat(tournament.endAt).isEqualTo(endAt)
+        assertThat(tournament.events).isEqualTo(events)
     }
 
     @Test
@@ -74,19 +74,22 @@ class TournamentTest {
             )
 
         // Then
-        assertEquals(0, tournament.numAttendees)
-        assertTrue(tournament.events.isEmpty())
+        assertThat(tournament.numAttendees).isZero()
+        assertThat(tournament.events).isEmpty()
     }
 
     @Test
     fun `should handle all tournament states`() {
-        // Given & When & Then
+        // Given
         val states = TournamentState.values()
 
-        assertEquals(3, states.size)
-        assertTrue(states.contains(TournamentState.UPCOMING))
-        assertTrue(states.contains(TournamentState.ONGOING))
-        assertTrue(states.contains(TournamentState.COMPLETED))
+        // Then
+        assertThat(states).hasSize(3)
+        assertThat(states).contains(
+            TournamentState.UPCOMING,
+            TournamentState.ONGOING,
+            TournamentState.COMPLETED,
+        )
     }
 
     @Test
@@ -101,10 +104,10 @@ class TournamentTest {
         val event = Event(id, name, numEntrants, startAt)
 
         // Then
-        assertEquals(id, event.id)
-        assertEquals(name, event.name)
-        assertEquals(numEntrants, event.numEntrants)
-        assertEquals(startAt, event.startAt)
+        assertThat(event.id).isEqualTo(id)
+        assertThat(event.name).isEqualTo(name)
+        assertThat(event.numEntrants).isEqualTo(numEntrants)
+        assertThat(event.startAt).isEqualTo(startAt)
     }
 
     @Test
@@ -157,10 +160,10 @@ class TournamentTest {
                 events,
             )
 
-        // When & Then
-        assertEquals(tournament1, tournament2)
-        assertEquals(tournament1.hashCode(), tournament2.hashCode())
-        assertNotEquals(tournament1, tournament3)
+        // Then
+        assertThat(tournament1).isEqualTo(tournament2)
+        assertThat(tournament1.hashCode()).isEqualTo(tournament2.hashCode())
+        assertThat(tournament1).isNotEqualTo(tournament3)
     }
 
     @Test
@@ -171,9 +174,9 @@ class TournamentTest {
         val event2 = Event(1L, "Event", 32, startAt)
         val event3 = Event(2L, "Event", 32, startAt)
 
-        // When & Then
-        assertEquals(event1, event2)
-        assertEquals(event1.hashCode(), event2.hashCode())
-        assertNotEquals(event1, event3)
+        // Then
+        assertThat(event1).isEqualTo(event2)
+        assertThat(event1.hashCode()).isEqualTo(event2.hashCode())
+        assertThat(event1).isNotEqualTo(event3)
     }
 }

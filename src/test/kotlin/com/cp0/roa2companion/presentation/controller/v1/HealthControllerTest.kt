@@ -3,6 +3,7 @@ package com.cp0.roa2companion.presentation.controller.v1
 import com.cp0.roa2companion.infrastructure.config.BuildInfo
 import com.ninjasquad.springmockk.MockkBean
 import io.mockk.every
+import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest
@@ -88,9 +89,9 @@ class HealthControllerTest {
         val content2 = result2.response.contentAsString
 
         // Both should have status UP but different timestamps
-        assert(content1.contains("\"status\":\"UP\""))
-        assert(content2.contains("\"status\":\"UP\""))
-        assert(content1 != content2) // Different due to timestamp
+        assertThat(content1).contains("\"status\":\"UP\"")
+        assertThat(content2).contains("\"status\":\"UP\"")
+        assertThat(content1).isNotEqualTo(content2)
     }
 
     @Test

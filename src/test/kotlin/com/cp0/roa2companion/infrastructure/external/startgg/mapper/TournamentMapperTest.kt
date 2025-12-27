@@ -4,7 +4,7 @@ import com.cp0.roa2companion.domain.entity.TournamentState
 import com.cp0.roa2companion.infrastructure.external.startgg.dto.EventDto
 import com.cp0.roa2companion.infrastructure.external.startgg.dto.ImageDto
 import com.cp0.roa2companion.infrastructure.external.startgg.dto.TournamentDto
-import org.junit.jupiter.api.Assertions.*
+import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import java.time.Instant
@@ -54,21 +54,21 @@ class TournamentMapperTest {
         val result = mapper.toDomain(dto)
 
         // Then
-        assertEquals(123, result.id)
-        assertEquals("Test Tournament", result.name)
-        assertEquals("test-tournament", result.slug)
-        assertEquals("US", result.countryCode?.alpha2)
-        assertEquals(false, result.isOnline)
-        assertEquals(50, result.numAttendees)
-        assertEquals(TournamentState.ONGOING, result.state)
-        assertEquals(today.truncatedTo(ChronoUnit.SECONDS), result.startAt)
-        assertEquals(tomorrow.truncatedTo(ChronoUnit.SECONDS), result.endAt)
-        assertEquals(1, result.events.size)
-        assertEquals(1L, result.events[0].id)
-        assertEquals("Test Event", result.events[0].name)
-        assertEquals(25, result.events[0].numEntrants)
-        assertEquals(today.truncatedTo(ChronoUnit.SECONDS), result.events[0].startAt)
-        assertEquals("https://example.com/image.png", result.imageUrl.toString())
+        assertThat(result.id).isEqualTo(123)
+        assertThat(result.name).isEqualTo("Test Tournament")
+        assertThat(result.slug).isEqualTo("test-tournament")
+        assertThat(result.countryCode?.alpha2).isEqualTo("US")
+        assertThat(result.isOnline).isFalse()
+        assertThat(result.numAttendees).isEqualTo(50)
+        assertThat(result.state).isEqualTo(TournamentState.ONGOING)
+        assertThat(result.startAt).isEqualTo(today.truncatedTo(ChronoUnit.SECONDS))
+        assertThat(result.endAt).isEqualTo(tomorrow.truncatedTo(ChronoUnit.SECONDS))
+        assertThat(result.events).hasSize(1)
+        assertThat(result.events[0].id).isEqualTo(1L)
+        assertThat(result.events[0].name).isEqualTo("Test Event")
+        assertThat(result.events[0].numEntrants).isEqualTo(25)
+        assertThat(result.events[0].startAt).isEqualTo(today.truncatedTo(ChronoUnit.SECONDS))
+        assertThat(result.imageUrl.toString()).isEqualTo("https://example.com/image.png")
     }
 
     @Test
@@ -94,9 +94,9 @@ class TournamentMapperTest {
         val result = mapper.toDomain(dto)
 
         // Then
-        assertEquals(0, result.numAttendees)
-        assertEquals(TournamentState.ONGOING, result.state)
-        assertTrue(result.events.isEmpty())
+        assertThat(result.numAttendees).isZero()
+        assertThat(result.state).isEqualTo(TournamentState.ONGOING)
+        assertThat(result.events).isEmpty()
     }
 
     @Test
@@ -125,11 +125,11 @@ class TournamentMapperTest {
         val result = mapper.toDomain(dto)
 
         // Then
-        assertEquals(2, result.events.size)
-        assertEquals("Event 1", result.events[0].name)
-        assertEquals(32, result.events[0].numEntrants)
-        assertEquals("Event 2", result.events[1].name)
-        assertEquals(64, result.events[1].numEntrants)
+        assertThat(result.events).hasSize(2)
+        assertThat(result.events[0].name).isEqualTo("Event 1")
+        assertThat(result.events[0].numEntrants).isEqualTo(32)
+        assertThat(result.events[1].name).isEqualTo("Event 2")
+        assertThat(result.events[1].numEntrants).isEqualTo(64)
     }
 
     @Test
@@ -153,8 +153,8 @@ class TournamentMapperTest {
         val result = mapper.toDomain(dto)
 
         // Then
-        assertEquals("Tournament: Special & Characters [2024]", result.name)
-        assertEquals("tournament-special-characters-2024", result.slug)
+        assertThat(result.name).isEqualTo("Tournament: Special & Characters [2024]")
+        assertThat(result.slug).isEqualTo("tournament-special-characters-2024")
     }
 
     @Test
@@ -180,7 +180,7 @@ class TournamentMapperTest {
         val result = mapper.toDomain(dto)
 
         // Then
-        assertEquals(TournamentState.UPCOMING, result.state)
+        assertThat(result.state).isEqualTo(TournamentState.UPCOMING)
     }
 
     @Test
@@ -206,7 +206,7 @@ class TournamentMapperTest {
         val result = mapper.toDomain(dto)
 
         // Then
-        assertEquals(TournamentState.ONGOING, result.state)
+        assertThat(result.state).isEqualTo(TournamentState.ONGOING)
     }
 
     @Test
@@ -232,6 +232,6 @@ class TournamentMapperTest {
         val result = mapper.toDomain(dto)
 
         // Then
-        assertEquals(TournamentState.COMPLETED, result.state)
+        assertThat(result.state).isEqualTo(TournamentState.COMPLETED)
     }
 }
