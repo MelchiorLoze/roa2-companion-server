@@ -2,7 +2,7 @@ package com.cp0.roa2companion.infrastructure.repository
 
 import com.cp0.roa2companion.domain.entity.Tournament
 import com.cp0.roa2companion.domain.entity.TournamentState
-import com.github.benmanes.caffeine.cache.AsyncLoadingCache
+import com.cp0.roa2companion.infrastructure.config.TournamentCache
 import com.neovisionaries.i18n.CountryCode
 import io.mockk.coEvery
 import io.mockk.mockk
@@ -14,7 +14,7 @@ import java.time.Instant
 import java.util.concurrent.CompletableFuture
 
 class CachedTournamentRepositoryTest {
-    private lateinit var tournamentCache: AsyncLoadingCache<String, List<Tournament>>
+    private lateinit var tournamentCache: TournamentCache
     private lateinit var cachedRepository: CachedTournamentRepository
 
     @BeforeEach
@@ -44,7 +44,7 @@ class CachedTournamentRepositoryTest {
                     ),
                 )
 
-            coEvery { tournamentCache.get(ACTIVE_TOURNAMENTS_CANDIDATES_CACHE_KEY) } returns
+            coEvery { tournamentCache.get(TournamentCacheKey.ACTIVE_TOURNAMENTS_CANDIDATES) } returns
                 CompletableFuture.completedFuture(expectedTournaments)
 
             // When
@@ -58,7 +58,7 @@ class CachedTournamentRepositoryTest {
     fun `should return empty list when cache returns empty`() =
         runBlocking {
             // Given
-            coEvery { tournamentCache.get(ACTIVE_TOURNAMENTS_CANDIDATES_CACHE_KEY) } returns
+            coEvery { tournamentCache.get(TournamentCacheKey.ACTIVE_TOURNAMENTS_CANDIDATES) } returns
                 CompletableFuture.completedFuture(emptyList())
 
             // When
