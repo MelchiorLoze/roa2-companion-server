@@ -29,7 +29,7 @@ class TournamentCacheWarmerTest {
         cacheManager = mockk()
         cache = mockk(relaxed = true)
 
-        every { cacheManager.getCache("activeTournamentCandidates") } returns cache
+        every { cacheManager.getCache("tournaments") } returns cache
 
         cacheWarmer = TournamentCacheWarmer(tournamentRepository, cacheManager)
     }
@@ -99,7 +99,7 @@ class TournamentCacheWarmerTest {
     fun `should handle null cache gracefully`() =
         runTest {
             // Given
-            every { cacheManager.getCache("activeTournamentCandidates") } returns null
+            every { cacheManager.getCache("tournaments") } returns null
             val tournaments =
                 listOf(
                     createTournament(1L, "Tournament 1", Instant.now()),

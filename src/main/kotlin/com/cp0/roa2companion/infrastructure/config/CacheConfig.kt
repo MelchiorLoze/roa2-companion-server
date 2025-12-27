@@ -19,8 +19,9 @@ class CacheConfig(
 ) {
     @Bean
     fun cacheManager(): CacheManager {
-        val cacheManager = CaffeineCacheManager("activeTournamentCandidates")
+        val cacheManager = CaffeineCacheManager("tournaments")
         cacheManager.setCaffeine(caffeineCacheBuilder())
+        cacheManager.setAsyncCacheMode(true)
         return cacheManager
     }
 

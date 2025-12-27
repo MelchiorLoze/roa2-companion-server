@@ -4,7 +4,6 @@ import com.cp0.roa2companion.domain.repository.TournamentRepository
 import kotlinx.coroutines.runBlocking
 import org.slf4j.LoggerFactory
 import org.springframework.cache.CacheManager
-import org.springframework.cache.get
 import org.springframework.context.annotation.Profile
 import org.springframework.scheduling.annotation.Scheduled
 import org.springframework.stereotype.Component
@@ -32,8 +31,8 @@ class TournamentCacheWarmer(
         try {
             logger.info("Starting tournament cache warming...")
 
-            // Clear existing caches
-            cacheManager.getCache("activeTournamentCandidates")?.clear()
+            // Clear the cache first
+            cacheManager.getCache("tournaments")?.clear()
 
             // Trigger fresh fetch (this will repopulate the cache)
             runBlocking {

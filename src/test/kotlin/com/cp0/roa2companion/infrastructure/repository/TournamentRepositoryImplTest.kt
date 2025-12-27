@@ -47,7 +47,7 @@ class TournamentRepositoryImplTest {
         cacheManager = mockk()
         cache = mockk(relaxed = true)
 
-        every { cacheManager.getCache("activeTournamentCandidates") } returns cache
+        every { cacheManager.getCache("tournaments") } returns cache
 
         repository = TournamentRepositoryImpl(startGgClient, tournamentMapper, cacheManager)
     }

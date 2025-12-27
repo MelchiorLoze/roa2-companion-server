@@ -5,6 +5,7 @@ import com.cp0.roa2companion.domain.repository.TournamentRepository
 import com.cp0.roa2companion.infrastructure.external.startgg.client.StartGgClient
 import com.cp0.roa2companion.infrastructure.external.startgg.mapper.TournamentMapper
 import org.springframework.cache.CacheManager
+import org.springframework.cache.annotation.CacheConfig
 import org.springframework.cache.annotation.Cacheable
 import org.springframework.stereotype.Repository
 import java.time.Instant
@@ -18,6 +19,7 @@ private const val MAX_PER_PAGE = 128
  * Caching is applied here as an infrastructure concern
  */
 @Repository
+@CacheConfig("tournaments")
 class TournamentRepositoryImpl(
     private val startGgClient: StartGgClient,
     private val tournamentMapper: TournamentMapper,
@@ -27,8 +29,9 @@ class TournamentRepositoryImpl(
      * Fetches tournaments from external API by making multiple paginated calls
      * Only fetches tournaments starting after two weeks ago to include all ongoing tournaments
      * Applies caching to reduce load and avoid rate limiting on start.gg API
+     * Uses sync = true to prevent concurrent execution during cache warming
      */
-    @Cacheable(value = ["activeTournamentCandidates"])
+    @Cacheable(key = "'activeCandidates'", sync = true)
     override suspend fun getActiveTournamentCandidates(): List<Tournament> {
         val allTournaments = mutableListOf<Tournament>()
         var currentPage = FIRST_PAGE
