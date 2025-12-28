@@ -1,9 +1,9 @@
 services:
-  roa2-companion:
+  roa2-companion-server:
     build:
       context: .
       dockerfile: Dockerfile
-    image: roa2-companion:latest
+    image: roa2-companion/backend:latest
     container_name: roa2-companion-server
     env_file:
       - .env

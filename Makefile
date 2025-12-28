@@ -137,7 +137,7 @@ docker-clean: ## Remove Docker containers, images and volumes
 
 docker-shell: ## Open a shell in the running container
 	@printf "$(BLUE)🐳 Opening shell in container...$(RESET)\n"
-	docker-compose exec roa2-companion sh
+	docker-compose exec roa2-companion-server sh
 
 ##@ Utilities
 open-docs: ## Opens OpenAPI docs in browser

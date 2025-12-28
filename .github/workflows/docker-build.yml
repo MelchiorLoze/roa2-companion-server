@@ -32,8 +32,8 @@ jobs:
           file: ./Dockerfile
           push: false
           tags: |
-            roa2-companion:latest
-            roa2-companion:${{ github.sha }}
+            roa2-companion/backend:latest
+            roa2-companion/backend:${{ github.sha }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
           load: true
@@ -46,7 +46,7 @@ jobs:
             -p 8080:8080 \
             -e APP_START_GG_API_TOKEN=test-token \
             -e SPRING_PROFILES_ACTIVE=test \
-            roa2-companion:latest
+            roa2-companion/backend:latest
 
           # Wait for the application to start (max 60 seconds)
           echo "Waiting for application to start..."
