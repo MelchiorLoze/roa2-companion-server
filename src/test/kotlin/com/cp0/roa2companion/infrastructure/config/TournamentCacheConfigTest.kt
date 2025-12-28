@@ -21,6 +21,7 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
+import java.net.URI
 import java.time.Duration
 import java.time.Instant
 
@@ -34,7 +35,7 @@ class TournamentCacheConfigTest {
             Tournament(
                 id = 1L,
                 name = "Test Tournament",
-                slug = "test-tournament",
+                url = URI("https://www.start.gg/test-tournament").toURL(),
                 imageUrl = null,
                 countryCode = CountryCode.US,
                 isOnline = false,

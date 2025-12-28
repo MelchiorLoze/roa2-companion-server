@@ -26,6 +26,7 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
+import java.net.URI
 import java.net.URL
 import java.time.Instant
 import java.time.temporal.ChronoUnit
@@ -676,10 +677,11 @@ class TournamentRepositoryImplTest {
         events: List<Event> = emptyList(),
         imageUrl: URL? = null,
     ): Tournament {
+        val slug = name.lowercase().replace(" ", "-")
         return Tournament(
             id = id,
             name = name,
-            slug = name.lowercase().replace(" ", "-"),
+            url = URI("https://www.start.gg/$slug").toURL(),
             imageUrl = imageUrl,
             countryCode = CountryCode.US,
             isOnline = false,

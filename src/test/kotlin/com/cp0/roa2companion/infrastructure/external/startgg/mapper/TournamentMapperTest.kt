@@ -56,7 +56,7 @@ class TournamentMapperTest {
         // Then
         assertThat(result.id).isEqualTo(123)
         assertThat(result.name).isEqualTo("Test Tournament")
-        assertThat(result.slug).isEqualTo("test-tournament")
+        assertThat(result.url.toString()).isEqualTo("https://www.start.gg/test-tournament")
         assertThat(result.countryCode?.alpha2).isEqualTo("US")
         assertThat(result.isOnline).isFalse()
         assertThat(result.numAttendees).isEqualTo(50)
@@ -154,7 +154,7 @@ class TournamentMapperTest {
 
         // Then
         assertThat(result.name).isEqualTo("Tournament: Special & Characters [2024]")
-        assertThat(result.slug).isEqualTo("tournament-special-characters-2024")
+        assertThat(result.url.toString()).isEqualTo("https://www.start.gg/tournament-special-characters-2024")
     }
 
     @Test

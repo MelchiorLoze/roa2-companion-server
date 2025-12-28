@@ -18,6 +18,7 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.content
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
+import java.net.URI
 import java.time.Instant
 import java.time.temporal.ChronoUnit
 
@@ -40,7 +41,7 @@ class TournamentControllerTest {
                 Tournament(
                     1,
                     "Tournament 1",
-                    "tournament-1",
+                    URI("https://www.start.gg/tournament-1").toURL(),
                     null,
                     CountryCode.US,
                     false,
@@ -54,7 +55,7 @@ class TournamentControllerTest {
                 Tournament(
                     2,
                     "Tournament 2",
-                    "tournament-2",
+                    URI("https://www.start.gg/tournament-2").toURL(),
                     null,
                     CountryCode.FR,
                     true,
@@ -156,7 +157,7 @@ class TournamentControllerTest {
                 Tournament(
                     1,
                     "Tournament 1",
-                    "tournament-1",
+                    URI("https://www.start.gg/tournament-1").toURL(),
                     null,
                     CountryCode.US,
                     false,
@@ -219,7 +220,7 @@ class TournamentControllerTest {
                 Tournament(
                     1,
                     "US Tournament",
-                    "us-tournament",
+                    URI("https://www.start.gg/us-tournament").toURL(),
                     null,
                     CountryCode.US,
                     false,
@@ -281,7 +282,7 @@ class TournamentControllerTest {
                 Tournament(
                     1,
                     "Big Tournament",
-                    "big-tournament",
+                    URI("https://www.start.gg/big-tournament").toURL(),
                     null,
                     CountryCode.US,
                     false,
@@ -342,7 +343,7 @@ class TournamentControllerTest {
                 Tournament(
                     1,
                     "Offline Tournament",
-                    "offline-tournament",
+                    URI("https://www.start.gg/offline-tournament").toURL(),
                     null,
                     CountryCode.US,
                     false,
@@ -404,7 +405,7 @@ class TournamentControllerTest {
                 Tournament(
                     1,
                     "Filtered Tournament",
-                    "filtered-tournament",
+                    URI("https://www.start.gg/filtered-tournament").toURL(),
                     null,
                     CountryCode.FR,
                     false,
@@ -464,7 +465,7 @@ class TournamentControllerTest {
                 Tournament(
                     1,
                     "Tournament",
-                    "tournament",
+                    URI("https://www.start.gg/tournament").toURL(),
                     null,
                     CountryCode.JP,
                     false,

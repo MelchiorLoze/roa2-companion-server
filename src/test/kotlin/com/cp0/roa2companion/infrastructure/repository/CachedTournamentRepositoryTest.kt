@@ -42,7 +42,7 @@ class CachedTournamentRepositoryTest {
                         Tournament(
                             id = 1L,
                             name = "Test Tournament",
-                            slug = "test-tournament",
+                            url = URI("https://www.start.gg/test-tournament").toURL(),
                             imageUrl = null,
                             countryCode = CountryCode.US,
                             isOnline = false,
@@ -90,7 +90,7 @@ class CachedTournamentRepositoryTest {
                         Tournament(
                             id = 1L,
                             name = "Tournament 1",
-                            slug = "tournament-1",
+                            url = URI("https://www.start.gg/tournament-1").toURL(),
                             imageUrl = URI("https://example.com/image1.png").toURL(),
                             countryCode = CountryCode.US,
                             isOnline = false,
@@ -111,7 +111,7 @@ class CachedTournamentRepositoryTest {
                         Tournament(
                             id = 2L,
                             name = "Tournament 2",
-                            slug = "tournament-2",
+                            url = URI("https://www.start.gg/tournament-2").toURL(),
                             imageUrl = null,
                             countryCode = CountryCode.JP,
                             isOnline = true,
@@ -212,7 +212,7 @@ class CachedTournamentRepositoryTest {
                         Tournament(
                             id = 1L,
                             name = "Test",
-                            slug = "test",
+                            url = URI("https://www.start.gg/test").toURL(),
                             imageUrl = null,
                             countryCode = null,
                             isOnline = false,

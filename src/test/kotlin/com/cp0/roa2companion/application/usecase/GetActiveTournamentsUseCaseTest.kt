@@ -16,6 +16,7 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
+import java.net.URI
 import java.time.Instant
 import java.time.temporal.ChronoUnit
 
@@ -856,7 +857,8 @@ class GetActiveTournamentsUseCaseTest {
                     Tournament(
                         id = 1L,
                         name = "Tournament with Events",
-                        slug = "tournament-with-events",
+                        url = URI("https://www.start.gg/tournament-with-events").toURL(),
+                        imageUrl = null,
                         countryCode = null,
                         isOnline = false,
                         numAttendees = 150,
@@ -932,10 +934,12 @@ class GetActiveTournamentsUseCaseTest {
         countryCode: CountryCode? = null,
         isOnline: Boolean = false,
     ): Tournament {
+        val slug = name.lowercase().replace(" ", "-")
         return Tournament(
             id = id,
             name = name,
-            slug = name.lowercase().replace(" ", "-"),
+            url = URI("https://www.start.gg/$slug").toURL(),
+            imageUrl = null,
             countryCode = countryCode,
             isOnline = isOnline,
             numAttendees = numAttendees,

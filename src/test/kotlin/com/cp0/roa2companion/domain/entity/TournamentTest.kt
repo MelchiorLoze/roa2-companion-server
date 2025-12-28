@@ -3,6 +3,7 @@ package com.cp0.roa2companion.domain.entity
 import com.neovisionaries.i18n.CountryCode
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
+import java.net.URI
 import java.time.Instant
 import java.time.temporal.ChronoUnit
 
@@ -12,7 +13,7 @@ class TournamentTest {
         // Given
         val id = 123L
         val name = "Test Tournament"
-        val slug = "test-tournament"
+        val url = URI("https://www.start.gg/test-tournament").toURL()
         val countryCode = CountryCode.US
         val isOnline = false
         val numAttendees = 50
@@ -34,7 +35,7 @@ class TournamentTest {
             Tournament(
                 id,
                 name,
-                slug,
+                url,
                 null,
                 countryCode,
                 isOnline,
@@ -48,7 +49,7 @@ class TournamentTest {
         // Then
         assertThat(tournament.id).isEqualTo(id)
         assertThat(tournament.name).isEqualTo(name)
-        assertThat(tournament.slug).isEqualTo(slug)
+        assertThat(tournament.url).isEqualTo(url)
         assertThat(tournament.numAttendees).isEqualTo(numAttendees)
         assertThat(tournament.state).isEqualTo(state)
         assertThat(tournament.startAt).isEqualTo(startAt)
@@ -63,7 +64,8 @@ class TournamentTest {
             Tournament(
                 id = 123L,
                 name = "Test Tournament",
-                slug = "test-tournament",
+                url = URI("https://www.start.gg/test-tournament").toURL(),
+                imageUrl = null,
                 countryCode = null,
                 isOnline = true,
                 numAttendees = 0,
@@ -116,12 +118,13 @@ class TournamentTest {
         val startAt = Instant.now()
         val endAt = startAt.plus(1, ChronoUnit.DAYS)
         val events = listOf(Event(1L, "Event 1", 16, startAt))
+        val url = URI("https://www.start.gg/tournament").toURL()
 
         val tournament1 =
             Tournament(
                 1L,
                 "Tournament",
-                "tournament",
+                url,
                 null,
                 CountryCode.US,
                 true,
@@ -135,7 +138,7 @@ class TournamentTest {
             Tournament(
                 1L,
                 "Tournament",
-                "tournament",
+                url,
                 null,
                 CountryCode.US,
                 true,
@@ -149,7 +152,7 @@ class TournamentTest {
             Tournament(
                 2L,
                 "Tournament",
-                "tournament",
+                url,
                 null,
                 CountryCode.US,
                 true,
