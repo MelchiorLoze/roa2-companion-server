@@ -2,7 +2,7 @@ name: Publish image to AWS ECR
 
 on:
   push:
-    branches: [main, image-publishing]
+    branches: [main]
   workflow_dispatch:
 
 env:
