@@ -84,7 +84,7 @@ class TournamentControllerTest {
             } returns expectedResult
 
             // When & Then
-            mockMvc.perform(get("/api/v1/tournaments/active"))
+            mockMvc.perform(get("/v1/tournaments/active"))
                 .andExpect(status().isOk)
                 .andExpect(content().contentType(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$.content.length()").value(2))
@@ -127,7 +127,7 @@ class TournamentControllerTest {
             } returns expectedResult
 
             // When & Then
-            mockMvc.perform(get("/api/v1/tournaments/active"))
+            mockMvc.perform(get("/v1/tournaments/active"))
                 .andExpect(status().isOk)
                 .andExpect(content().contentType(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$.content.length()").value(0))
@@ -186,7 +186,7 @@ class TournamentControllerTest {
             } returns expectedResult
 
             // When & Then
-            mockMvc.perform(get("/api/v1/tournaments/active?page=2&size=5"))
+            mockMvc.perform(get("/v1/tournaments/active?page=2&size=5"))
                 .andExpect(status().isOk)
                 .andExpect(content().contentType(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$.content.length()").value(1))
@@ -249,7 +249,7 @@ class TournamentControllerTest {
             } returns expectedResult
 
             // When & Then
-            mockMvc.perform(get("/api/v1/tournaments/active?countryCode=US"))
+            mockMvc.perform(get("/v1/tournaments/active?countryCode=US"))
                 .andExpect(status().isOk)
                 .andExpect(content().contentType(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$.content.length()").value(1))
@@ -311,7 +311,7 @@ class TournamentControllerTest {
             } returns expectedResult
 
             // When & Then
-            mockMvc.perform(get("/api/v1/tournaments/active?minEntrants=50"))
+            mockMvc.perform(get("/v1/tournaments/active?minEntrants=50"))
                 .andExpect(status().isOk)
                 .andExpect(content().contentType(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$.content.length()").value(1))
@@ -372,7 +372,7 @@ class TournamentControllerTest {
             } returns expectedResult
 
             // When & Then
-            mockMvc.perform(get("/api/v1/tournaments/active?excludeOnline=true"))
+            mockMvc.perform(get("/v1/tournaments/active?excludeOnline=true"))
                 .andExpect(status().isOk)
                 .andExpect(content().contentType(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$.content.length()").value(1))
@@ -435,7 +435,7 @@ class TournamentControllerTest {
 
             // When & Then
             mockMvc.perform(
-                get("/api/v1/tournaments/active?countryCode=FR&minEntrants=30&excludeOnline=true"),
+                get("/v1/tournaments/active?countryCode=FR&minEntrants=30&excludeOnline=true"),
             ).andExpect(status().isOk)
                 .andExpect(content().contentType(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$.content.length()").value(1))
@@ -495,7 +495,7 @@ class TournamentControllerTest {
 
             // When & Then
             mockMvc.perform(
-                get("/api/v1/tournaments/active?page=2&size=10&countryCode=JP&minEntrants=25"),
+                get("/v1/tournaments/active?page=2&size=10&countryCode=JP&minEntrants=25"),
             ).andExpect(status().isOk)
                 .andExpect(content().contentType(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$.page").value(2))
@@ -520,7 +520,7 @@ class TournamentControllerTest {
         @Test
         fun `should reject negative minEntrants`() {
             // When & Then
-            mockMvc.perform(get("/api/v1/tournaments/active?minEntrants=-1"))
+            mockMvc.perform(get("/v1/tournaments/active?minEntrants=-1"))
                 .andExpect(status().isBadRequest)
         }
 
@@ -546,7 +546,7 @@ class TournamentControllerTest {
             } returns expectedResult
 
             // When & Then
-            mockMvc.perform(get("/api/v1/tournaments/active?minEntrants=0"))
+            mockMvc.perform(get("/v1/tournaments/active?minEntrants=0"))
                 .andExpect(status().isOk)
 
             coVerify {
@@ -563,7 +563,7 @@ class TournamentControllerTest {
         @Test
         fun `should reject page less than 1`() {
             // When & Then
-            mockMvc.perform(get("/api/v1/tournaments/active?page=0"))
+            mockMvc.perform(get("/v1/tournaments/active?page=0"))
                 .andExpect(status().isBadRequest)
         }
 
@@ -589,7 +589,7 @@ class TournamentControllerTest {
             } returns expectedResult
 
             // When & Then
-            mockMvc.perform(get("/api/v1/tournaments/active?page=1"))
+            mockMvc.perform(get("/v1/tournaments/active?page=1"))
                 .andExpect(status().isOk)
 
             coVerify {
@@ -606,14 +606,14 @@ class TournamentControllerTest {
         @Test
         fun `should reject size less than 1`() {
             // When & Then
-            mockMvc.perform(get("/api/v1/tournaments/active?size=0"))
+            mockMvc.perform(get("/v1/tournaments/active?size=0"))
                 .andExpect(status().isBadRequest)
         }
 
         @Test
         fun `should reject size greater than 100`() {
             // When & Then
-            mockMvc.perform(get("/api/v1/tournaments/active?size=101"))
+            mockMvc.perform(get("/v1/tournaments/active?size=101"))
                 .andExpect(status().isBadRequest)
         }
 
@@ -639,7 +639,7 @@ class TournamentControllerTest {
             } returns expectedResult
 
             // When & Then
-            mockMvc.perform(get("/api/v1/tournaments/active?size=1"))
+            mockMvc.perform(get("/v1/tournaments/active?size=1"))
                 .andExpect(status().isOk)
 
             coVerify {
@@ -675,7 +675,7 @@ class TournamentControllerTest {
             } returns expectedResult
 
             // When & Then
-            mockMvc.perform(get("/api/v1/tournaments/active?size=100"))
+            mockMvc.perform(get("/v1/tournaments/active?size=100"))
                 .andExpect(status().isOk)
 
             coVerify {
