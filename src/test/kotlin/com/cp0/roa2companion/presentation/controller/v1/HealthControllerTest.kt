@@ -30,7 +30,7 @@ class HealthControllerTest {
         every { buildInfo.getCommitIdFull() } returns "abcd1234567890abcd1234567890abcd12345678"
 
         // When & Then
-        mockMvc.perform(get("/api/v1/health"))
+        mockMvc.perform(get("/v1/health"))
             .andExpect(status().isOk)
             .andExpect(content().contentType(MediaType.APPLICATION_JSON))
             .andExpect(jsonPath("$.status").value("UP"))
@@ -49,7 +49,7 @@ class HealthControllerTest {
         every { buildInfo.getCommitIdFull() } returns "unknown"
 
         // When & Then
-        mockMvc.perform(get("/api/v1/health"))
+        mockMvc.perform(get("/v1/health"))
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.status").value("UP"))
             .andExpect(jsonPath("$.service").value("Unknown App"))
@@ -65,7 +65,7 @@ class HealthControllerTest {
         every { buildInfo.getCommitIdFull() } returns "abc123"
 
         // When & Then
-        mockMvc.perform(get("/api/v1/health").header("Origin", "http://localhost:3000"))
+        mockMvc.perform(get("/v1/health").header("Origin", "http://localhost:3000"))
             .andExpect(status().isOk)
             .andExpect(header().string("Access-Control-Allow-Origin", "*"))
     }
@@ -78,11 +78,11 @@ class HealthControllerTest {
         every { buildInfo.getCommitIdFull() } returns "abc123"
 
         // When
-        val result1 = mockMvc.perform(get("/api/v1/health")).andExpect(status().isOk).andReturn()
+        val result1 = mockMvc.perform(get("/v1/health")).andExpect(status().isOk).andReturn()
 
         Thread.sleep(10) // Small delay to ensure different timestamps
 
-        val result2 = mockMvc.perform(get("/api/v1/health")).andExpect(status().isOk).andReturn()
+        val result2 = mockMvc.perform(get("/v1/health")).andExpect(status().isOk).andReturn()
 
         // Then
         val content1 = result1.response.contentAsString
@@ -97,7 +97,7 @@ class HealthControllerTest {
     @Test
     fun `should return 405 Method Not Allowed for POST request`() {
         // When & Then
-        mockMvc.perform(post("/api/v1/health")).andExpect(status().isMethodNotAllowed)
+        mockMvc.perform(post("/v1/health")).andExpect(status().isMethodNotAllowed)
     }
 
     @Test
@@ -108,7 +108,7 @@ class HealthControllerTest {
         every { buildInfo.getCommitIdFull() } returns "0033cc56168872b8f25b88501c3bd21688cebd6d"
 
         // When & Then
-        mockMvc.perform(get("/api/v1/health"))
+        mockMvc.perform(get("/v1/health"))
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.service").value("roa2-companion"))
             .andExpect(jsonPath("$.version").value("0.0.1-SNAPSHOT"))

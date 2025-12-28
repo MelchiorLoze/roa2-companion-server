@@ -21,7 +21,7 @@ class HealthResponse(
  * Returns basic health information about the service
  */
 @RestController
-@RequestMapping("/api/v1/health")
+@RequestMapping("/v1/health")
 @CrossOrigin(origins = ["*"])
 class HealthController(private val buildInfo: BuildInfo) {
     @GetMapping
