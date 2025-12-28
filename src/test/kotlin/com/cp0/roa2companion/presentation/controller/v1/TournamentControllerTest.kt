@@ -7,6 +7,8 @@ import com.cp0.roa2companion.domain.model.PaginatedResult
 import com.neovisionaries.i18n.CountryCode
 import com.ninjasquad.springmockk.MockkBean
 import io.mockk.*
+import org.junit.jupiter.api.DisplayName
+import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest
@@ -25,130 +27,666 @@ class TournamentControllerTest {
 
     @MockkBean private lateinit var getActiveTournamentsUseCase: GetActiveTournamentsUseCase
 
-    @Test
-    fun `should return paginated tournaments with default parameters`() {
-        // Given
-        val today = Instant.now()
-        val tomorrow = today.plus(1, ChronoUnit.DAYS)
+    @Nested
+    @DisplayName("basic pagination")
+    inner class BasicPagination {
+        @Test
+        fun `should return paginated tournaments with default parameters`() {
+            // Given
+            val today = Instant.now()
+            val tomorrow = today.plus(1, ChronoUnit.DAYS)
 
-        val tournament1 =
-            Tournament(
-                1,
-                "Tournament 1",
-                "tournament-1",
-                null,
-                CountryCode.US,
-                false,
-                150,
-                TournamentState.ONGOING,
-                today,
-                tomorrow,
-                emptyList(),
-            )
-        val tournament2 =
-            Tournament(
-                2,
-                "Tournament 2",
-                "tournament-2",
-                null,
-                CountryCode.FR,
-                true,
-                200,
-                TournamentState.ONGOING,
-                today,
-                tomorrow,
-                emptyList(),
-            )
+            val tournament1 =
+                Tournament(
+                    1,
+                    "Tournament 1",
+                    "tournament-1",
+                    null,
+                    CountryCode.US,
+                    false,
+                    150,
+                    TournamentState.ONGOING,
+                    today,
+                    tomorrow,
+                    emptyList(),
+                )
+            val tournament2 =
+                Tournament(
+                    2,
+                    "Tournament 2",
+                    "tournament-2",
+                    null,
+                    CountryCode.FR,
+                    true,
+                    200,
+                    TournamentState.ONGOING,
+                    today,
+                    tomorrow,
+                    emptyList(),
+                )
 
-        val expectedResult =
-            PaginatedResult(
-                content = listOf(tournament1, tournament2),
-                page = 1,
-                size = 20,
-                totalElements = 2,
-            )
+            val expectedResult =
+                PaginatedResult(
+                    content = listOf(tournament1, tournament2),
+                    page = 1,
+                    size = 20,
+                    totalElements = 2,
+                )
 
-        coEvery { getActiveTournamentsUseCase.execute(1, 20) } returns expectedResult
+            coEvery {
+                getActiveTournamentsUseCase.execute(
+                    page = 1,
+                    size = 20,
+                    countryCode = null,
+                    minEntrants = 0,
+                    excludeOnline = false,
+                )
+            } returns expectedResult
 
-        // When & Then
-        mockMvc.perform(get("/api/v1/tournaments/active"))
-            .andExpect(status().isOk)
-            .andExpect(content().contentType(MediaType.APPLICATION_JSON))
-            .andExpect(jsonPath("$.content.length()").value(2))
-            .andExpect(jsonPath("$.content[0].id").value("1"))
-            .andExpect(jsonPath("$.content[0].name").value("Tournament 1"))
-            .andExpect(jsonPath("$.page").value(1))
-            .andExpect(jsonPath("$.size").value(20))
-            .andExpect(jsonPath("$.totalElements").value(2))
+            // When & Then
+            mockMvc.perform(get("/api/v1/tournaments/active"))
+                .andExpect(status().isOk)
+                .andExpect(content().contentType(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.content.length()").value(2))
+                .andExpect(jsonPath("$.content[0].id").value("1"))
+                .andExpect(jsonPath("$.content[0].name").value("Tournament 1"))
+                .andExpect(jsonPath("$.page").value(1))
+                .andExpect(jsonPath("$.size").value(20))
+                .andExpect(jsonPath("$.totalElements").value(2))
 
-        coVerify { getActiveTournamentsUseCase.execute(1, 20) }
+            coVerify {
+                getActiveTournamentsUseCase.execute(
+                    page = 1,
+                    size = 20,
+                    countryCode = null,
+                    minEntrants = 0,
+                    excludeOnline = false,
+                )
+            }
+        }
+
+        @Test
+        fun `should return empty paginated response when no tournaments found`() {
+            // Given
+            val expectedResult =
+                PaginatedResult(
+                    content = emptyList<Tournament>(),
+                    page = 1,
+                    size = 20,
+                    totalElements = 0,
+                )
+
+            coEvery {
+                getActiveTournamentsUseCase.execute(
+                    page = 1,
+                    size = 20,
+                    countryCode = null,
+                    minEntrants = 0,
+                    excludeOnline = false,
+                )
+            } returns expectedResult
+
+            // When & Then
+            mockMvc.perform(get("/api/v1/tournaments/active"))
+                .andExpect(status().isOk)
+                .andExpect(content().contentType(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.content.length()").value(0))
+                .andExpect(jsonPath("$.page").value(1))
+                .andExpect(jsonPath("$.size").value(20))
+                .andExpect(jsonPath("$.totalElements").value(0))
+
+            coVerify {
+                getActiveTournamentsUseCase.execute(
+                    page = 1,
+                    size = 20,
+                    countryCode = null,
+                    minEntrants = 0,
+                    excludeOnline = false,
+                )
+            }
+        }
+
+        @Test
+        fun `should handle custom page and size parameters`() {
+            // Given
+            val today = Instant.now()
+            val tomorrow = today.plus(1, ChronoUnit.DAYS)
+
+            val tournament1 =
+                Tournament(
+                    1,
+                    "Tournament 1",
+                    "tournament-1",
+                    null,
+                    CountryCode.US,
+                    false,
+                    150,
+                    TournamentState.ONGOING,
+                    today,
+                    tomorrow,
+                    emptyList(),
+                )
+
+            val expectedResult =
+                PaginatedResult(
+                    content = listOf(tournament1),
+                    page = 2,
+                    size = 5,
+                    totalElements = 10,
+                )
+
+            coEvery {
+                getActiveTournamentsUseCase.execute(
+                    page = 2,
+                    size = 5,
+                    countryCode = null,
+                    minEntrants = 0,
+                    excludeOnline = false,
+                )
+            } returns expectedResult
+
+            // When & Then
+            mockMvc.perform(get("/api/v1/tournaments/active?page=2&size=5"))
+                .andExpect(status().isOk)
+                .andExpect(content().contentType(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.content.length()").value(1))
+                .andExpect(jsonPath("$.page").value(2))
+                .andExpect(jsonPath("$.size").value(5))
+                .andExpect(jsonPath("$.totalElements").value(10))
+
+            coVerify {
+                getActiveTournamentsUseCase.execute(
+                    page = 2,
+                    size = 5,
+                    countryCode = null,
+                    minEntrants = 0,
+                    excludeOnline = false,
+                )
+            }
+        }
     }
 
-    @Test
-    fun `should return empty paginated response when no tournaments found`() {
-        // Given
-        val expectedResult =
-            PaginatedResult(
-                content = emptyList<Tournament>(),
-                page = 1,
-                size = 20,
-                totalElements = 0,
-            )
+    @Nested
+    @DisplayName("country code filtering")
+    inner class CountryCodeFiltering {
+        @Test
+        fun `should filter by country code`() {
+            // Given
+            val today = Instant.now()
+            val tomorrow = today.plus(1, ChronoUnit.DAYS)
 
-        coEvery { getActiveTournamentsUseCase.execute(1, 20) } returns expectedResult
+            val usTournament =
+                Tournament(
+                    1,
+                    "US Tournament",
+                    "us-tournament",
+                    null,
+                    CountryCode.US,
+                    false,
+                    150,
+                    TournamentState.ONGOING,
+                    today,
+                    tomorrow,
+                    emptyList(),
+                )
 
-        // When & Then
-        mockMvc.perform(get("/api/v1/tournaments/active"))
-            .andExpect(status().isOk)
-            .andExpect(content().contentType(MediaType.APPLICATION_JSON))
-            .andExpect(jsonPath("$.content.length()").value(0))
-            .andExpect(jsonPath("$.page").value(1))
-            .andExpect(jsonPath("$.size").value(20))
-            .andExpect(jsonPath("$.totalElements").value(0))
+            val expectedResult =
+                PaginatedResult(
+                    content = listOf(usTournament),
+                    page = 1,
+                    size = 20,
+                    totalElements = 1,
+                )
 
-        coVerify { getActiveTournamentsUseCase.execute(1, 20) }
+            coEvery {
+                getActiveTournamentsUseCase.execute(
+                    page = 1,
+                    size = 20,
+                    countryCode = CountryCode.US,
+                    minEntrants = 0,
+                    excludeOnline = false,
+                )
+            } returns expectedResult
+
+            // When & Then
+            mockMvc.perform(get("/api/v1/tournaments/active?countryCode=US"))
+                .andExpect(status().isOk)
+                .andExpect(content().contentType(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.content.length()").value(1))
+                .andExpect(jsonPath("$.content[0].countryCode").value("US"))
+                .andExpect(jsonPath("$.totalElements").value(1))
+
+            coVerify {
+                getActiveTournamentsUseCase.execute(
+                    page = 1,
+                    size = 20,
+                    countryCode = CountryCode.US,
+                    minEntrants = 0,
+                    excludeOnline = false,
+                )
+            }
+        }
     }
 
-    @Test
-    fun `should handle custom page and size parameters`() {
-        // Given
-        val today = Instant.now()
-        val tomorrow = today.plus(1, ChronoUnit.DAYS)
+    @Nested
+    @DisplayName("minEntrants filtering")
+    inner class MinEntrantsFiltering {
+        @Test
+        fun `should filter by minimum entrants`() {
+            // Given
+            val today = Instant.now()
+            val tomorrow = today.plus(1, ChronoUnit.DAYS)
 
-        val tournament1 =
-            Tournament(
-                1,
-                "Tournament 1",
-                "tournament-1",
-                null,
-                CountryCode.US,
-                false,
-                150,
-                TournamentState.ONGOING,
-                today,
-                tomorrow,
-                emptyList(),
-            )
+            val bigTournament =
+                Tournament(
+                    1,
+                    "Big Tournament",
+                    "big-tournament",
+                    null,
+                    CountryCode.US,
+                    false,
+                    150,
+                    TournamentState.ONGOING,
+                    today,
+                    tomorrow,
+                    emptyList(),
+                )
 
-        val expectedResult =
-            PaginatedResult(
-                content = listOf(tournament1),
-                page = 2,
-                size = 5,
-                totalElements = 10,
-            )
+            val expectedResult =
+                PaginatedResult(
+                    content = listOf(bigTournament),
+                    page = 1,
+                    size = 20,
+                    totalElements = 1,
+                )
 
-        coEvery { getActiveTournamentsUseCase.execute(2, 5) } returns expectedResult
+            coEvery {
+                getActiveTournamentsUseCase.execute(
+                    page = 1,
+                    size = 20,
+                    countryCode = null,
+                    minEntrants = 50,
+                    excludeOnline = false,
+                )
+            } returns expectedResult
 
-        // When & Then
-        mockMvc.perform(get("/api/v1/tournaments/active?page=2&size=5"))
-            .andExpect(status().isOk)
-            .andExpect(content().contentType(MediaType.APPLICATION_JSON))
-            .andExpect(jsonPath("$.content.length()").value(1))
-            .andExpect(jsonPath("$.page").value(2))
-            .andExpect(jsonPath("$.size").value(5))
-            .andExpect(jsonPath("$.totalElements").value(10))
+            // When & Then
+            mockMvc.perform(get("/api/v1/tournaments/active?minEntrants=50"))
+                .andExpect(status().isOk)
+                .andExpect(content().contentType(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.content.length()").value(1))
+                .andExpect(jsonPath("$.totalElements").value(1))
 
-        coVerify { getActiveTournamentsUseCase.execute(2, 5) }
+            coVerify {
+                getActiveTournamentsUseCase.execute(
+                    page = 1,
+                    size = 20,
+                    countryCode = null,
+                    minEntrants = 50,
+                    excludeOnline = false,
+                )
+            }
+        }
+    }
+
+    @Nested
+    @DisplayName("excludeOnline filtering")
+    inner class ExcludeOnlineFiltering {
+        @Test
+        fun `should exclude online tournaments when excludeOnline is true`() {
+            // Given
+            val today = Instant.now()
+            val tomorrow = today.plus(1, ChronoUnit.DAYS)
+
+            val offlineTournament =
+                Tournament(
+                    1,
+                    "Offline Tournament",
+                    "offline-tournament",
+                    null,
+                    CountryCode.US,
+                    false,
+                    150,
+                    TournamentState.ONGOING,
+                    today,
+                    tomorrow,
+                    emptyList(),
+                )
+
+            val expectedResult =
+                PaginatedResult(
+                    content = listOf(offlineTournament),
+                    page = 1,
+                    size = 20,
+                    totalElements = 1,
+                )
+
+            coEvery {
+                getActiveTournamentsUseCase.execute(
+                    page = 1,
+                    size = 20,
+                    countryCode = null,
+                    minEntrants = 0,
+                    excludeOnline = true,
+                )
+            } returns expectedResult
+
+            // When & Then
+            mockMvc.perform(get("/api/v1/tournaments/active?excludeOnline=true"))
+                .andExpect(status().isOk)
+                .andExpect(content().contentType(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.content.length()").value(1))
+                .andExpect(jsonPath("$.content[0].isOnline").value(false))
+                .andExpect(jsonPath("$.totalElements").value(1))
+
+            coVerify {
+                getActiveTournamentsUseCase.execute(
+                    page = 1,
+                    size = 20,
+                    countryCode = null,
+                    minEntrants = 0,
+                    excludeOnline = true,
+                )
+            }
+        }
+    }
+
+    @Nested
+    @DisplayName("combined filtering")
+    inner class CombinedFiltering {
+        @Test
+        fun `should handle multiple filters together`() {
+            // Given
+            val today = Instant.now()
+            val tomorrow = today.plus(1, ChronoUnit.DAYS)
+
+            val tournament =
+                Tournament(
+                    1,
+                    "Filtered Tournament",
+                    "filtered-tournament",
+                    null,
+                    CountryCode.FR,
+                    false,
+                    150,
+                    TournamentState.ONGOING,
+                    today,
+                    tomorrow,
+                    emptyList(),
+                )
+
+            val expectedResult =
+                PaginatedResult(
+                    content = listOf(tournament),
+                    page = 1,
+                    size = 20,
+                    totalElements = 1,
+                )
+
+            coEvery {
+                getActiveTournamentsUseCase.execute(
+                    page = 1,
+                    size = 20,
+                    countryCode = CountryCode.FR,
+                    minEntrants = 30,
+                    excludeOnline = true,
+                )
+            } returns expectedResult
+
+            // When & Then
+            mockMvc.perform(
+                get("/api/v1/tournaments/active?countryCode=FR&minEntrants=30&excludeOnline=true"),
+            ).andExpect(status().isOk)
+                .andExpect(content().contentType(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.content.length()").value(1))
+                .andExpect(jsonPath("$.content[0].countryCode").value("FR"))
+                .andExpect(jsonPath("$.content[0].isOnline").value(false))
+                .andExpect(jsonPath("$.totalElements").value(1))
+
+            coVerify {
+                getActiveTournamentsUseCase.execute(
+                    page = 1,
+                    size = 20,
+                    countryCode = CountryCode.FR,
+                    minEntrants = 30,
+                    excludeOnline = true,
+                )
+            }
+        }
+
+        @Test
+        fun `should combine filters with custom pagination`() {
+            // Given
+            val today = Instant.now()
+            val tomorrow = today.plus(1, ChronoUnit.DAYS)
+
+            val tournament =
+                Tournament(
+                    1,
+                    "Tournament",
+                    "tournament",
+                    null,
+                    CountryCode.JP,
+                    false,
+                    150,
+                    TournamentState.ONGOING,
+                    today,
+                    tomorrow,
+                    emptyList(),
+                )
+
+            val expectedResult =
+                PaginatedResult(
+                    content = listOf(tournament),
+                    page = 2,
+                    size = 10,
+                    totalElements = 15,
+                )
+
+            coEvery {
+                getActiveTournamentsUseCase.execute(
+                    page = 2,
+                    size = 10,
+                    countryCode = CountryCode.JP,
+                    minEntrants = 25,
+                    excludeOnline = false,
+                )
+            } returns expectedResult
+
+            // When & Then
+            mockMvc.perform(
+                get("/api/v1/tournaments/active?page=2&size=10&countryCode=JP&minEntrants=25"),
+            ).andExpect(status().isOk)
+                .andExpect(content().contentType(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.page").value(2))
+                .andExpect(jsonPath("$.size").value(10))
+                .andExpect(jsonPath("$.totalElements").value(15))
+
+            coVerify {
+                getActiveTournamentsUseCase.execute(
+                    page = 2,
+                    size = 10,
+                    countryCode = CountryCode.JP,
+                    minEntrants = 25,
+                    excludeOnline = false,
+                )
+            }
+        }
+    }
+
+    @Nested
+    @DisplayName("parameter validation")
+    inner class ParameterValidation {
+        @Test
+        fun `should reject negative minEntrants`() {
+            // When & Then
+            mockMvc.perform(get("/api/v1/tournaments/active?minEntrants=-1"))
+                .andExpect(status().isBadRequest)
+        }
+
+        @Test
+        fun `should accept zero minEntrants`() {
+            // Given
+            val expectedResult =
+                PaginatedResult<Tournament>(
+                    content = emptyList(),
+                    page = 1,
+                    size = 20,
+                    totalElements = 0,
+                )
+
+            coEvery {
+                getActiveTournamentsUseCase.execute(
+                    page = 1,
+                    size = 20,
+                    countryCode = null,
+                    minEntrants = 0,
+                    excludeOnline = false,
+                )
+            } returns expectedResult
+
+            // When & Then
+            mockMvc.perform(get("/api/v1/tournaments/active?minEntrants=0"))
+                .andExpect(status().isOk)
+
+            coVerify {
+                getActiveTournamentsUseCase.execute(
+                    page = 1,
+                    size = 20,
+                    countryCode = null,
+                    minEntrants = 0,
+                    excludeOnline = false,
+                )
+            }
+        }
+
+        @Test
+        fun `should reject page less than 1`() {
+            // When & Then
+            mockMvc.perform(get("/api/v1/tournaments/active?page=0"))
+                .andExpect(status().isBadRequest)
+        }
+
+        @Test
+        fun `should accept page equal to 1`() {
+            // Given
+            val expectedResult =
+                PaginatedResult<Tournament>(
+                    content = emptyList(),
+                    page = 1,
+                    size = 20,
+                    totalElements = 0,
+                )
+
+            coEvery {
+                getActiveTournamentsUseCase.execute(
+                    page = 1,
+                    size = 20,
+                    countryCode = null,
+                    minEntrants = 0,
+                    excludeOnline = false,
+                )
+            } returns expectedResult
+
+            // When & Then
+            mockMvc.perform(get("/api/v1/tournaments/active?page=1"))
+                .andExpect(status().isOk)
+
+            coVerify {
+                getActiveTournamentsUseCase.execute(
+                    page = 1,
+                    size = 20,
+                    countryCode = null,
+                    minEntrants = 0,
+                    excludeOnline = false,
+                )
+            }
+        }
+
+        @Test
+        fun `should reject size less than 1`() {
+            // When & Then
+            mockMvc.perform(get("/api/v1/tournaments/active?size=0"))
+                .andExpect(status().isBadRequest)
+        }
+
+        @Test
+        fun `should reject size greater than 100`() {
+            // When & Then
+            mockMvc.perform(get("/api/v1/tournaments/active?size=101"))
+                .andExpect(status().isBadRequest)
+        }
+
+        @Test
+        fun `should accept size equal to 1`() {
+            // Given
+            val expectedResult =
+                PaginatedResult<Tournament>(
+                    content = emptyList(),
+                    page = 1,
+                    size = 1,
+                    totalElements = 0,
+                )
+
+            coEvery {
+                getActiveTournamentsUseCase.execute(
+                    page = 1,
+                    size = 1,
+                    countryCode = null,
+                    minEntrants = 0,
+                    excludeOnline = false,
+                )
+            } returns expectedResult
+
+            // When & Then
+            mockMvc.perform(get("/api/v1/tournaments/active?size=1"))
+                .andExpect(status().isOk)
+
+            coVerify {
+                getActiveTournamentsUseCase.execute(
+                    page = 1,
+                    size = 1,
+                    countryCode = null,
+                    minEntrants = 0,
+                    excludeOnline = false,
+                )
+            }
+        }
+
+        @Test
+        fun `should accept size equal to 100`() {
+            // Given
+            val expectedResult =
+                PaginatedResult<Tournament>(
+                    content = emptyList(),
+                    page = 1,
+                    size = 100,
+                    totalElements = 0,
+                )
+
+            coEvery {
+                getActiveTournamentsUseCase.execute(
+                    page = 1,
+                    size = 100,
+                    countryCode = null,
+                    minEntrants = 0,
+                    excludeOnline = false,
+                )
+            } returns expectedResult
+
+            // When & Then
+            mockMvc.perform(get("/api/v1/tournaments/active?size=100"))
+                .andExpect(status().isOk)
+
+            coVerify {
+                getActiveTournamentsUseCase.execute(
+                    page = 1,
+                    size = 100,
+                    countryCode = null,
+                    minEntrants = 0,
+                    excludeOnline = false,
+                )
+            }
+        }
     }
 }
