@@ -41,7 +41,7 @@ class TournamentMapper {
         )
     }
 
-    private fun urlFromSlug(slug: String): URL = URI("$START_GG_BASE_URL/$slug").toURL()
+    private fun urlFromSlug(slug: String): URL = URI("$START_GG_BASE_URL/$slug/events").toURL()
 
     private fun stateFromBoundaries(
         startDate: Long,
