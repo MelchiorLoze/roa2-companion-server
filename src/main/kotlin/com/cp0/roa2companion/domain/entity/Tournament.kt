@@ -1,5 +1,6 @@
 package com.cp0.roa2companion.domain.entity
 
+import com.fasterxml.jackson.annotation.JsonProperty
 import com.fasterxml.jackson.annotation.JsonValue
 import com.neovisionaries.i18n.CountryCode
 import java.net.URL
@@ -12,13 +13,13 @@ data class Tournament(
     val id: Long,
     val name: String,
     val url: URL,
-    val imageUrl: URL? = null,
-    val countryCode: CountryCode?,
-    val isOnline: Boolean,
-    val numAttendees: Int,
+    @field:JsonProperty("imageUrl") val imageUrl: URL? = null,
+    @field:JsonProperty("countryCode") val countryCode: CountryCode?,
+    @field:JsonProperty("isOnline") val isOnline: Boolean,
+    @field:JsonProperty("numAttendees") val numAttendees: Int,
     val state: TournamentState,
-    val startAt: Instant,
-    val endAt: Instant,
+    @field:JsonProperty("startAt") val startAt: Instant,
+    @field:JsonProperty("endAt") val endAt: Instant,
     val events: List<Event>,
 )
 
@@ -33,6 +34,6 @@ enum class TournamentState(
 data class Event(
     val id: Long,
     val name: String,
-    val numEntrants: Int,
-    val startAt: Instant,
+    @field:JsonProperty("numEntrants") val numEntrants: Int,
+    @field:JsonProperty("startAt") val startAt: Instant,
 )
