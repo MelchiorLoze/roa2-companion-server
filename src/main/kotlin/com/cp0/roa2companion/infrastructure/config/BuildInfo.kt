@@ -9,7 +9,7 @@ import java.util.Properties
  */
 @Component
 class BuildInfo(
-    @Value("\${spring.application.name:roa2-companion}") private val applicationName: String,
+    @param:Value("\${spring.application.name:roa2-companion}") private val applicationName: String,
 ) {
     private val gitProperties: Properties by lazy { loadGitProperties() }
 

@@ -25,7 +25,7 @@ class TournamentMapper {
             imageUrl = dto.images.firstOrNull()?.url?.let { URI(it).toURL() },
             isOnline = !dto.hasOfflineEvents,
             countryCode = dto.countryCode?.let { CountryCode.getByCode(it) ?: null },
-            numAttendees = dto.numAttendees,
+            numAttendees = dto.numAttendees ?: 0,
             state = stateFromBoundaries(dto.startAt, dto.endAt),
             startAt = Instant.ofEpochSecond(dto.startAt),
             endAt = Instant.ofEpochSecond(dto.endAt),
@@ -34,7 +34,7 @@ class TournamentMapper {
                     Event(
                         id = eventDto.id,
                         name = eventDto.name,
-                        numEntrants = eventDto.numEntrants,
+                        numEntrants = eventDto.numEntrants ?: 0,
                         startAt = Instant.ofEpochSecond(eventDto.startAt),
                     )
                 },

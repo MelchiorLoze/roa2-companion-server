@@ -21,11 +21,11 @@ data class TournamentDto(
     val id: Long,
     val name: String,
     val slug: String,
-    @JsonProperty("countryCode") val countryCode: String?,
-    @JsonProperty("hasOfflineEvents") val hasOfflineEvents: Boolean,
-    @JsonProperty("numAttendees") val numAttendees: Int,
-    @JsonProperty("startAt") val startAt: Long,
-    @JsonProperty("endAt") val endAt: Long,
+    @field:JsonProperty("countryCode") val countryCode: String?,
+    @field:JsonProperty("hasOfflineEvents") val hasOfflineEvents: Boolean,
+    @field:JsonProperty("numAttendees") val numAttendees: Int?,
+    @field:JsonProperty("startAt") val startAt: Long,
+    @field:JsonProperty("endAt") val endAt: Long,
     val images: List<ImageDto>,
     val events: List<EventDto>,
 )
@@ -33,8 +33,8 @@ data class TournamentDto(
 data class EventDto(
     val id: Long,
     val name: String,
-    @JsonProperty("numEntrants") val numEntrants: Int,
-    @JsonProperty("startAt") val startAt: Long,
+    @field:JsonProperty("numEntrants") val numEntrants: Int?,
+    @field:JsonProperty("startAt") val startAt: Long,
 )
 
 data class ImageDto(
