@@ -1,5 +1,6 @@
 package com.cp0.roa2companion.domain.entity
 
+import com.fasterxml.jackson.annotation.JsonValue
 import com.neovisionaries.i18n.CountryCode
 import java.net.URL
 import java.time.Instant
@@ -21,10 +22,12 @@ data class Tournament(
     val events: List<Event>,
 )
 
-enum class TournamentState {
-    UPCOMING,
-    ONGOING,
-    COMPLETED,
+enum class TournamentState(
+    @JsonValue val state: String,
+) {
+    UPCOMING("upcoming"),
+    ONGOING("ongoing"),
+    COMPLETED("completed"),
 }
 
 data class Event(
