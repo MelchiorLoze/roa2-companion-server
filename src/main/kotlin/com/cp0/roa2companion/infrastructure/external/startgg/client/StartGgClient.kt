@@ -36,21 +36,80 @@ class StartGgClient(
                 .build()
     }
 
+    /**
+     * ```
+     *       afterDate
+     * ──────────|───────────────────────>
+     * [T1][T2][T3][T4][T5][T6]
+     *           |  ^   ^   ^
+     *           keep only tournaments starting after this point
+     * ```
+     */
     suspend fun getTournamentsStartingAfter(
-        afterDate: Instant,
+        afterDate: Instant?,
         perPage: Int,
-        page: Int = 1,
+        page: Int,
     ): StartGgResponse {
+        return getTournamentsInRange(afterDate, null, perPage, page)
+    }
+
+    /**
+     * ```
+     *       beforeDate
+     * ──────────|───────────────────────>
+     * [T1][T2][T3][T4][T5][T6]
+     *  ^   ^    |
+     *           keep only tournaments ending before this point
+     * ```
+     */
+    suspend fun getTournamentsEndingBefore(
+        beforeDate: Instant?,
+        perPage: Int,
+        page: Int,
+    ): StartGgResponse {
+        return getTournamentsInRange(null, beforeDate, perPage, page)
+    }
+
+    /**
+     * ```
+     *       afterDate       beforeDate
+     * ──────────|───────────────|──────────>
+     * [T1][T2][T3][T4][T5][T6][T7][T8]
+     *           |  ^   ^   ^    |
+     *           |               keep only tournaments ending before this point
+     *           and starting after this point
+     * ```
+     *
+     * Notes:
+     * - afterDate filter: tournament.startAt >= afterDate
+     * - beforeDate filter: tournament.endAt <= beforeDate
+     * - Any can be null, which means no filtering on that boundary
+     */
+    suspend fun getTournamentsInRange(
+        afterDate: Instant?,
+        beforeDate: Instant?,
+        perPage: Int,
+        page: Int,
+    ): StartGgResponse {
+        require(afterDate == null || beforeDate == null || afterDate < beforeDate)
         require(perPage in 1..MAX_PER_PAGE) { "perPage must be between 1 and $MAX_PER_PAGE" }
         require(page > 0) { "page must be positive" }
 
         logger.info(
-            "Fetching tournaments that start after: $afterDate, page $page ($perPage per page)",
+            buildString {
+                append("Fetching tournaments")
+                if (afterDate != null) append(" that start after: $afterDate")
+                if (beforeDate != null) {
+                    if (afterDate != null) append(" and")
+                    append(" that end before: $beforeDate")
+                }
+                append(", page $page ($perPage per page)")
+            },
         )
 
         val query =
             """
-            query ROA2TournamentsAfterDate {
+            query ROA2Tournaments {
                 tournaments(
                     query: {
                         perPage: $perPage
@@ -59,7 +118,8 @@ class StartGgClient(
                         filter: {
                             videogameIds: [$START_GG_GAME_ID]
                             publiclySearchable: true
-                            afterDate: ${afterDate.epochSecond}
+                            ${if (afterDate == null) "" else "afterDate: ${afterDate.epochSecond}"}
+                            ${if (beforeDate == null) "" else "beforeDate: ${beforeDate.epochSecond}"}
                         }
                     }
                 ) {

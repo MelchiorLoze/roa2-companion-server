@@ -10,6 +10,7 @@ import org.springframework.stereotype.Repository
 
 enum class TournamentCacheKey(val key: String) {
     ACTIVE_TOURNAMENTS_CANDIDATES("activeTournamentsCandidates"),
+    PAST_TOURNAMENTS_CANDIDATES("pastTournamentsCandidates"),
 }
 
 /**
@@ -23,11 +24,11 @@ enum class TournamentCacheKey(val key: String) {
 class CachedTournamentRepository(
     private val tournamentCache: TournamentCache,
 ) : TournamentRepository {
-    /**
-     * Returns cached tournament data.
-     * If cache is being refreshed, returns stale data immediately (zero wait time).
-     */
     override suspend fun getActiveTournamentCandidates(): List<Tournament> {
         return tournamentCache.get(TournamentCacheKey.ACTIVE_TOURNAMENTS_CANDIDATES).await()
+    }
+
+    override suspend fun getPastTournamentCandidates(): List<Tournament> {
+        return tournamentCache.get(TournamentCacheKey.PAST_TOURNAMENTS_CANDIDATES).await()
     }
 }
