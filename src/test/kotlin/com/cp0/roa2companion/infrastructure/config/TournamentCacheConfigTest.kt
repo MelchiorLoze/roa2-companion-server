@@ -16,7 +16,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import org.assertj.core.api.Assertions.assertThat
-import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
@@ -304,7 +303,7 @@ class TournamentCacheConfigTest {
     @DisplayName("Error Handling")
     inner class ErrorHandling {
         @Test
-        fun `should propagate repository exceptions`() =
+        fun `should return empty list when repository throws exception`() =
             runTest {
                 // Given
                 coEvery { tournamentRepository.getActiveTournamentCandidates() } throws
@@ -312,11 +311,11 @@ class TournamentCacheConfigTest {
 
                 val cache = config.tournamentCache(tournamentRepository)
 
-                // Then
-                assertThatThrownBy {
-                    cache.get(TournamentCacheKey.ACTIVE_TOURNAMENTS_CANDIDATES).get()
-                }.hasCauseInstanceOf(RuntimeException::class.java)
-                    .hasStackTraceContaining("API Error")
+                // When
+                val result = cache.get(TournamentCacheKey.ACTIVE_TOURNAMENTS_CANDIDATES).get()
+
+                // Then - cache returns empty list on error for resilience
+                assertThat(result).isEmpty()
             }
     }
 

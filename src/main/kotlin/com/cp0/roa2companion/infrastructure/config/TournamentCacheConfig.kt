@@ -61,14 +61,12 @@ class TournamentCacheConfig(
                                 tournamentRepository.getActiveTournamentCandidates()
                             TournamentCacheKey.PAST_TOURNAMENTS_CANDIDATES ->
                                 tournamentRepository.getPastTournamentCandidates()
-                            else ->
-                                throw IllegalArgumentException("Unknown cache key: $key")
                         }.also {
                             logger.info("Successfully loaded {} tournaments for key: {}", it.size, key)
                         }
                     } catch (e: Exception) {
-                        logger.error("Failed to load tournaments into cache", e)
-                        throw e
+                        logger.error("Failed to load tournaments into cache")
+                        emptyList<Tournament>()
                     }
                 }
             }
