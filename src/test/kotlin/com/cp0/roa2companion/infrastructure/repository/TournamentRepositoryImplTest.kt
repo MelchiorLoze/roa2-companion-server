@@ -335,6 +335,217 @@ class TournamentRepositoryImplTest {
     }
 
     @Nested
+    @DisplayName("getPastTournamentCandidates")
+    inner class GetPastTournaments {
+        @Test
+        fun `should fetch and return past tournaments from single page`() =
+            runTest {
+                // Given
+                val now = Instant.now()
+                val tournamentDtos = createTournamentDtoList(now.minus(10, ChronoUnit.DAYS), 2)
+                val response = createStartGgResponse(tournamentDtos)
+                val expectedTournaments = createTournamentList(now.minus(10, ChronoUnit.DAYS), 2)
+
+                coEvery { startGgClient.getTournamentsEndingBefore(any(), 128, 1) } returns response
+                tournamentDtos.forEachIndexed { index, dto ->
+                    every { tournamentMapper.toDomain(dto) } returns expectedTournaments[index]
+                }
+
+                // When
+                val result = repository.getPastTournamentCandidates()
+
+                // Then
+                assertThat(result).hasSize(2)
+                assertThat(result).isEqualTo(expectedTournaments)
+
+                coVerify(exactly = 1) { startGgClient.getTournamentsEndingBefore(any(), 128, 1) }
+                verify(exactly = 2) { tournamentMapper.toDomain(any()) }
+            }
+
+        @Test
+        fun `should fetch past tournaments from multiple pages when max per page reached`() =
+            runTest {
+                // Given
+                val now = Instant.now()
+                val firstPageDtos = createTournamentDtoList(now.minus(10, ChronoUnit.DAYS), 128) // Max per page
+                val secondPageDtos =
+                    createTournamentDtoList(
+                        now.minus(15, ChronoUnit.DAYS),
+                        50,
+                        startingId = 128L,
+                    ) // Partial page
+                val firstPageResponse = createStartGgResponse(firstPageDtos)
+                val secondPageResponse = createStartGgResponse(secondPageDtos)
+
+                val firstPageTournaments = createTournamentList(now.minus(10, ChronoUnit.DAYS), 128)
+                val secondPageTournaments = createTournamentList(now.minus(15, ChronoUnit.DAYS), 50, startingId = 128L)
+
+                coEvery { startGgClient.getTournamentsEndingBefore(any(), 128, 1) } returns firstPageResponse
+                coEvery { startGgClient.getTournamentsEndingBefore(any(), 128, 2) } returns secondPageResponse
+
+                firstPageDtos.forEachIndexed { index, dto ->
+                    every { tournamentMapper.toDomain(dto) } returns firstPageTournaments[index]
+                }
+                secondPageDtos.forEachIndexed { index, dto ->
+                    every { tournamentMapper.toDomain(dto) } returns secondPageTournaments[index]
+                }
+
+                // When
+                val result = repository.getPastTournamentCandidates()
+
+                // Then
+                assertThat(result).hasSize(178) // 128 + 50
+                assertThat(result).isEqualTo(firstPageTournaments + secondPageTournaments)
+
+                coVerify(exactly = 1) { startGgClient.getTournamentsEndingBefore(any(), 128, 1) }
+                coVerify(exactly = 1) { startGgClient.getTournamentsEndingBefore(any(), 128, 2) }
+                verify(exactly = 178) { tournamentMapper.toDomain(any()) }
+            }
+
+        @Test
+        fun `should handle empty response from API`() =
+            runTest {
+                // Given
+                val emptyResponse = createStartGgResponse(emptyList())
+
+                coEvery { startGgClient.getTournamentsEndingBefore(any(), 128, 1) } returns emptyResponse
+
+                // When
+                val result = repository.getPastTournamentCandidates()
+
+                // Then
+                assertThat(result).isEmpty()
+
+                coVerify(exactly = 1) { startGgClient.getTournamentsEndingBefore(any(), 128, 1) }
+                verify(exactly = 0) { tournamentMapper.toDomain(any()) }
+            }
+
+        @Test
+        fun `should handle single tournament response`() =
+            runTest {
+                // Given
+                val now = Instant.now()
+                val singleTournamentDto = createTournamentDtoList(now.minus(10, ChronoUnit.DAYS), 1)
+                val response = createStartGgResponse(singleTournamentDto)
+                val expectedTournament = createTournamentList(now.minus(10, ChronoUnit.DAYS), 1)
+
+                coEvery { startGgClient.getTournamentsEndingBefore(any(), 128, 1) } returns response
+                every { tournamentMapper.toDomain(singleTournamentDto[0]) } returns
+                    expectedTournament[0]
+
+                // When
+                val result = repository.getPastTournamentCandidates()
+
+                // Then
+                assertThat(result).hasSize(1)
+                assertThat(result[0]).isEqualTo(expectedTournament[0])
+
+                coVerify(exactly = 1) { startGgClient.getTournamentsEndingBefore(any(), 128, 1) }
+                verify(exactly = 1) { tournamentMapper.toDomain(any()) }
+            }
+
+        @Test
+        fun `should pass beforeDate parameter as now to client`() =
+            runTest {
+                // Given
+                val now = Instant.now()
+                val tournamentDtos = createTournamentDtoList(now.minus(10, ChronoUnit.DAYS), 1)
+                val response = createStartGgResponse(tournamentDtos)
+                val expectedTournaments = createTournamentList(now.minus(10, ChronoUnit.DAYS), 1)
+
+                // Capture the beforeDate argument
+                val beforeDateSlot = slot<Instant>()
+                coEvery {
+                    startGgClient.getTournamentsEndingBefore(
+                        capture(beforeDateSlot),
+                        128,
+                        1,
+                    )
+                } returns response
+                tournamentDtos.forEachIndexed { index, dto ->
+                    every { tournamentMapper.toDomain(dto) } returns expectedTournaments[index]
+                }
+
+                // When
+                repository.getPastTournamentCandidates()
+
+                // Then - verify beforeDate is approximately now (with 1 minute tolerance)
+                val expectedBeforeDate = Instant.now()
+                val actualBeforeDate = beforeDateSlot.captured
+                val difference = kotlin.math.abs(expectedBeforeDate.epochSecond - actualBeforeDate.epochSecond)
+
+                assertThat(difference).isLessThan(60)
+            }
+
+        @Test
+        fun `should stop pagination when response size is less than max per page`() =
+            runTest {
+                // Given
+                val now = Instant.now()
+                val partialPageDtos = createTournamentDtoList(now.minus(10, ChronoUnit.DAYS), 100) // Less than 128
+                val response = createStartGgResponse(partialPageDtos)
+                val expectedTournaments = createTournamentList(now.minus(10, ChronoUnit.DAYS), 100)
+
+                coEvery { startGgClient.getTournamentsEndingBefore(any(), 128, 1) } returns response
+                partialPageDtos.forEachIndexed { index, dto ->
+                    every { tournamentMapper.toDomain(dto) } returns expectedTournaments[index]
+                }
+
+                // When
+                val result = repository.getPastTournamentCandidates()
+
+                // Then
+                assertThat(result).hasSize(100)
+                coVerify(exactly = 1) { startGgClient.getTournamentsEndingBefore(any(), 128, 1) }
+                // Should not call page 2 since page 1 had less than 128 results
+            }
+
+        @Test
+        fun `should propagate StartGgClient exceptions`() =
+            runTest {
+                // Given
+                val exception = RuntimeException("API Error")
+                coEvery { startGgClient.getTournamentsEndingBefore(any(), 128, 1) } throws exception
+
+                // Then
+                assertThatThrownBy { runBlocking { repository.getPastTournamentCandidates() } }
+                    .isInstanceOf(RuntimeException::class.java)
+                    .hasMessage("API Error")
+
+                coVerify(exactly = 1) { startGgClient.getTournamentsEndingBefore(any(), 128, 1) }
+                verify(exactly = 0) { tournamentMapper.toDomain(any()) }
+            }
+
+        @Test
+        fun `should propagate TournamentMapper exceptions`() =
+            runTest {
+                // Given
+                val now = Instant.now()
+                val tournamentDto =
+                    createTournamentDto(
+                        1L,
+                        "Test Tournament",
+                        now.minus(10, ChronoUnit.DAYS),
+                        now.minus(9, ChronoUnit.DAYS),
+                        100,
+                    )
+                val response = createStartGgResponse(listOf(tournamentDto))
+                val mappingException = IllegalStateException("Invalid mapping")
+
+                coEvery { startGgClient.getTournamentsEndingBefore(any(), 128, 1) } returns response
+                every { tournamentMapper.toDomain(tournamentDto) } throws mappingException
+
+                // Then
+                assertThatThrownBy { runBlocking { repository.getPastTournamentCandidates() } }
+                    .isInstanceOf(IllegalStateException::class.java)
+                    .hasMessage("Invalid mapping")
+
+                coVerify(exactly = 1) { startGgClient.getTournamentsEndingBefore(any(), 128, 1) }
+                verify(exactly = 1) { tournamentMapper.toDomain(any()) }
+            }
+    }
+
+    @Nested
     @DisplayName("error handling")
     inner class ErrorHandling {
         @Test
