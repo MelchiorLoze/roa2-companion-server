@@ -9,4 +9,6 @@ import com.cp0.roa2companion.domain.entity.Tournament
  */
 interface TournamentRepository {
     suspend fun getActiveTournamentCandidates(): List<Tournament>
+
+    suspend fun getPastTournamentCandidates(): List<Tournament>
 }

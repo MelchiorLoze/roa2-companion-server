@@ -262,313 +262,55 @@ class GetActiveTournamentsUseCaseTest {
     }
 
     @Nested
-    @DisplayName("country code filtering")
-    inner class CountryCodeFiltering {
+    @DisplayName("sorting")
+    inner class Sorting {
         @Test
-        fun `should filter tournaments by country code`() =
+        fun `should sort tournaments by startAt in ascending order`() =
             runTest {
                 // Given
                 val now = Instant.now()
-                val usTournament =
-                    createTournament(
-                        1L,
-                        "US Tournament",
-                        TournamentState.ONGOING,
-                        now,
-                        now.plus(1, ChronoUnit.DAYS),
-                        150,
-                        countryCode = CountryCode.US,
-                    )
-                val frTournament =
-                    createTournament(
-                        2L,
-                        "France Tournament",
-                        TournamentState.ONGOING,
-                        now,
-                        now.plus(1, ChronoUnit.DAYS),
-                        150,
-                        countryCode = CountryCode.FR,
-                    )
-                val jpTournament =
-                    createTournament(
-                        3L,
-                        "Japan Tournament",
-                        TournamentState.UPCOMING,
-                        now,
-                        now.plus(1, ChronoUnit.DAYS),
-                        150,
-                        countryCode = CountryCode.JP,
-                    )
-
-                coEvery { tournamentRepository.getActiveTournamentCandidates() } returns
-                    listOf(usTournament, frTournament, jpTournament)
-
-                // When
-                val result = useCase.execute(countryCode = CountryCode.US)
-
-                // Then
-                assertThat(result.totalElements).isEqualTo(1)
-                assertThat(result.content).hasSize(1)
-                assertThat(result.content[0].id).isEqualTo(1L)
-                assertThat(result.content[0].countryCode).isEqualTo(CountryCode.US)
-
-                coVerify(exactly = 1) { tournamentRepository.getActiveTournamentCandidates() }
-            }
-
-        @Test
-        fun `should return all tournaments when no country code is specified`() =
-            runTest {
-                // Given
-                val now = Instant.now()
-                val usTournament =
-                    createTournament(
-                        1L,
-                        "US Tournament",
-                        TournamentState.ONGOING,
-                        now,
-                        now.plus(1, ChronoUnit.DAYS),
-                        150,
-                        countryCode = CountryCode.US,
-                    )
-                val frTournament =
-                    createTournament(
-                        2L,
-                        "France Tournament",
-                        TournamentState.ONGOING,
-                        now,
-                        now.plus(1, ChronoUnit.DAYS),
-                        150,
-                        countryCode = CountryCode.FR,
+                val tournaments =
+                    listOf(
+                        // Third tournament (starts in 30 days)
+                        createTournament(
+                            1L,
+                            "Latest Tournament",
+                            TournamentState.UPCOMING,
+                            now.plus(30, ChronoUnit.DAYS),
+                            now.plus(31, ChronoUnit.DAYS),
+                            150,
+                        ),
+                        // First tournament (starts in 5 days)
+                        createTournament(
+                            2L,
+                            "Earliest Tournament",
+                            TournamentState.UPCOMING,
+                            now.plus(5, ChronoUnit.DAYS),
+                            now.plus(6, ChronoUnit.DAYS),
+                            200,
+                        ),
+                        // Second tournament (starts in 15 days)
+                        createTournament(
+                            3L,
+                            "Middle Tournament",
+                            TournamentState.UPCOMING,
+                            now.plus(15, ChronoUnit.DAYS),
+                            now.plus(16, ChronoUnit.DAYS),
+                            180,
+                        ),
                     )
 
-                coEvery { tournamentRepository.getActiveTournamentCandidates() } returns
-                    listOf(usTournament, frTournament)
+                coEvery { tournamentRepository.getActiveTournamentCandidates() } returns tournaments
 
                 // When
                 val result = useCase.execute()
 
                 // Then
-                assertThat(result.totalElements).isEqualTo(2)
-                assertThat(result.content).hasSize(2)
-
-                coVerify(exactly = 1) { tournamentRepository.getActiveTournamentCandidates() }
-            }
-
-        @Test
-        fun `should return empty result when no tournaments match country code`() =
-            runTest {
-                // Given
-                val now = Instant.now()
-                val usTournament =
-                    createTournament(
-                        1L,
-                        "US Tournament",
-                        TournamentState.ONGOING,
-                        now,
-                        now.plus(1, ChronoUnit.DAYS),
-                        150,
-                        countryCode = CountryCode.US,
-                    )
-
-                coEvery { tournamentRepository.getActiveTournamentCandidates() } returns
-                    listOf(usTournament)
-
-                // When
-                val result = useCase.execute(countryCode = CountryCode.FR)
-
-                // Then
-                assertThat(result.totalElements).isZero()
-                assertThat(result.content).isEmpty()
-
-                coVerify(exactly = 1) { tournamentRepository.getActiveTournamentCandidates() }
-            }
-
-        @Test
-        fun `should handle tournaments with null country code when filtering`() =
-            runTest {
-                // Given
-                val now = Instant.now()
-                val nullCountryTournament =
-                    createTournament(
-                        1L,
-                        "Online Tournament",
-                        TournamentState.ONGOING,
-                        now,
-                        now.plus(1, ChronoUnit.DAYS),
-                        150,
-                        countryCode = null,
-                    )
-                val usTournament =
-                    createTournament(
-                        2L,
-                        "US Tournament",
-                        TournamentState.ONGOING,
-                        now,
-                        now.plus(1, ChronoUnit.DAYS),
-                        150,
-                        countryCode = CountryCode.US,
-                    )
-
-                coEvery { tournamentRepository.getActiveTournamentCandidates() } returns
-                    listOf(nullCountryTournament, usTournament)
-
-                // When
-                val result = useCase.execute(countryCode = CountryCode.US)
-
-                // Then
-                assertThat(result.totalElements).isEqualTo(1)
-                assertThat(result.content).hasSize(1)
-                assertThat(result.content[0].id).isEqualTo(2L)
-
-                coVerify(exactly = 1) { tournamentRepository.getActiveTournamentCandidates() }
-            }
-    }
-
-    @Nested
-    @DisplayName("minEntrants filtering")
-    inner class MinEntrantsFiltering {
-        @Test
-        fun `should filter tournaments by custom minEntrants`() =
-            runTest {
-                // Given
-                val now = Instant.now()
-                val bigEvent =
-                    createTournament(
-                        1L,
-                        "Big Tournament",
-                        TournamentState.ONGOING,
-                        now,
-                        now.plus(1, ChronoUnit.DAYS),
-                        150,
-                        events =
-                            listOf(
-                                createEvent(1L, "Event 1", 50, now),
-                            ),
-                    )
-                val smallEvent =
-                    createTournament(
-                        2L,
-                        "Small Tournament",
-                        TournamentState.ONGOING,
-                        now,
-                        now.plus(1, ChronoUnit.DAYS),
-                        100,
-                        events =
-                            listOf(
-                                createEvent(2L, "Event 2", 10, now),
-                            ),
-                    )
-
-                coEvery { tournamentRepository.getActiveTournamentCandidates() } returns
-                    listOf(bigEvent, smallEvent)
-
-                // When
-                val result = useCase.execute(minEntrants = 30)
-
-                // Then
-                assertThat(result.totalElements).isEqualTo(1)
-                assertThat(result.content).hasSize(1)
-                assertThat(result.content[0].id).isEqualTo(1L)
-
-                coVerify(exactly = 1) { tournamentRepository.getActiveTournamentCandidates() }
-            }
-
-        @Test
-        fun `should use default minEntrants of 0 when not specified`() =
-            runTest {
-                // Given
-                val now = Instant.now()
-                val tournament =
-                    createTournament(
-                        1L,
-                        "Tournament",
-                        TournamentState.ONGOING,
-                        now,
-                        now.plus(1, ChronoUnit.DAYS),
-                        100,
-                        events =
-                            listOf(
-                                // 0 entrants should be included with default
-                                createEvent(1L, "Event 1", 0, now),
-                            ),
-                    )
-
-                coEvery { tournamentRepository.getActiveTournamentCandidates() } returns
-                    listOf(tournament)
-
-                // When
-                val result = useCase.execute()
-
-                // Then
-                assertThat(result.totalElements).isEqualTo(1)
-                assertThat(result.content).hasSize(1)
-
-                coVerify(exactly = 1) { tournamentRepository.getActiveTournamentCandidates() }
-            }
-
-        @Test
-        fun `should include tournaments when at least one event meets minEntrants`() =
-            runTest {
-                // Given
-                val now = Instant.now()
-                val tournament =
-                    createTournament(
-                        1L,
-                        "Mixed Tournament",
-                        TournamentState.ONGOING,
-                        now,
-                        now.plus(1, ChronoUnit.DAYS),
-                        100,
-                        events =
-                            listOf(
-                                createEvent(1L, "Small Event", 5, now),
-                                createEvent(2L, "Big Event", 50, now),
-                                createEvent(3L, "Medium Event", 15, now),
-                            ),
-                    )
-
-                coEvery { tournamentRepository.getActiveTournamentCandidates() } returns
-                    listOf(tournament)
-
-                // When
-                val result = useCase.execute(minEntrants = 20)
-
-                // Then
-                assertThat(result.totalElements).isEqualTo(1)
-                assertThat(result.content).hasSize(1)
-                assertThat(result.content[0].id).isEqualTo(1L)
-
-                coVerify(exactly = 1) { tournamentRepository.getActiveTournamentCandidates() }
-            }
-
-        @Test
-        fun `should allow minEntrants of zero to include all tournaments`() =
-            runTest {
-                // Given
-                val now = Instant.now()
-                val tournament =
-                    createTournament(
-                        1L,
-                        "Tournament",
-                        TournamentState.ONGOING,
-                        now,
-                        now.plus(1, ChronoUnit.DAYS),
-                        100,
-                        events =
-                            listOf(
-                                createEvent(1L, "Event 1", 0, now),
-                            ),
-                    )
-
-                coEvery { tournamentRepository.getActiveTournamentCandidates() } returns
-                    listOf(tournament)
-
-                // When
-                val result = useCase.execute(minEntrants = 0)
-
-                // Then
-                assertThat(result.totalElements).isEqualTo(1)
-                assertThat(result.content).hasSize(1)
+                assertThat(result.content).hasSize(3)
+                // Should be sorted by startAt ascending (earliest first)
+                assertThat(result.content[0].id).isEqualTo(2L) // Earliest
+                assertThat(result.content[1].id).isEqualTo(3L) // Middle
+                assertThat(result.content[2].id).isEqualTo(1L) // Latest
 
                 coVerify(exactly = 1) { tournamentRepository.getActiveTournamentCandidates() }
             }
@@ -617,97 +359,19 @@ class GetActiveTournamentsUseCaseTest {
 
                 coVerify(exactly = 1) { tournamentRepository.getActiveTournamentCandidates() }
             }
-
-        @Test
-        fun `should include all tournaments when excludeOnline is false`() =
-            runTest {
-                // Given
-                val now = Instant.now()
-                val onlineTournament =
-                    createTournament(
-                        1L,
-                        "Online Tournament",
-                        TournamentState.ONGOING,
-                        now,
-                        now.plus(1, ChronoUnit.DAYS),
-                        150,
-                        isOnline = true,
-                    )
-                val offlineTournament =
-                    createTournament(
-                        2L,
-                        "Offline Tournament",
-                        TournamentState.ONGOING,
-                        now,
-                        now.plus(1, ChronoUnit.DAYS),
-                        150,
-                        isOnline = false,
-                    )
-
-                coEvery { tournamentRepository.getActiveTournamentCandidates() } returns
-                    listOf(onlineTournament, offlineTournament)
-
-                // When
-                val result = useCase.execute(excludeOnline = false)
-
-                // Then
-                assertThat(result.totalElements).isEqualTo(2)
-                assertThat(result.content).hasSize(2)
-
-                coVerify(exactly = 1) { tournamentRepository.getActiveTournamentCandidates() }
-            }
-
-        @Test
-        fun `should return empty result when all tournaments are online and excludeOnline is true`() =
-            runTest {
-                // Given
-                val now = Instant.now()
-                val onlineTournament1 =
-                    createTournament(
-                        1L,
-                        "Online Tournament 1",
-                        TournamentState.ONGOING,
-                        now,
-                        now.plus(1, ChronoUnit.DAYS),
-                        150,
-                        isOnline = true,
-                    )
-                val onlineTournament2 =
-                    createTournament(
-                        2L,
-                        "Online Tournament 2",
-                        TournamentState.UPCOMING,
-                        now,
-                        now.plus(1, ChronoUnit.DAYS),
-                        150,
-                        isOnline = true,
-                    )
-
-                coEvery { tournamentRepository.getActiveTournamentCandidates() } returns
-                    listOf(onlineTournament1, onlineTournament2)
-
-                // When
-                val result = useCase.execute(excludeOnline = true)
-
-                // Then
-                assertThat(result.totalElements).isZero()
-                assertThat(result.content).isEmpty()
-
-                coVerify(exactly = 1) { tournamentRepository.getActiveTournamentCandidates() }
-            }
     }
 
     @Nested
-    @DisplayName("combined filtering")
-    inner class CombinedFiltering {
+    @DisplayName("specification integration")
+    inner class SpecificationIntegration {
         @Test
-        fun `should apply all filters together`() =
+        fun `should apply specification filters to active tournaments`() =
             runTest {
                 // Given
                 val now = Instant.now()
                 val tournaments =
                     listOf(
-                        // Should match: US, offline, 50 entrants
+                        // Should match: US, offline, 50 entrants, ONGOING
                         createTournament(
                             1L,
                             "US Offline Big",
@@ -755,7 +419,7 @@ class GetActiveTournamentsUseCaseTest {
                             isOnline = false,
                             events = listOf(createEvent(4L, "Event", 10, now)),
                         ),
-                        // Should match: US, offline, 30 entrants
+                        // Should match: US, offline, 30 entrants, UPCOMING
                         createTournament(
                             5L,
                             "US Offline Medium",
@@ -788,7 +452,7 @@ class GetActiveTournamentsUseCaseTest {
             }
 
         @Test
-        fun `should paginate after applying all filters`() =
+        fun `should paginate after applying specification filters`() =
             runTest {
                 // Given
                 val now = Instant.now()

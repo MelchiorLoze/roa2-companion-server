@@ -111,7 +111,7 @@ class TournamentCacheConfigTest {
     @DisplayName("Cache Loading")
     inner class CacheLoading {
         @Test
-        fun `should load data from repository on first access`() =
+        fun `should load active tournament data from repository on first access`() =
             runTest {
                 // Given
                 coEvery { tournamentRepository.getActiveTournamentCandidates() } returns mockTournaments
@@ -127,7 +127,23 @@ class TournamentCacheConfigTest {
             }
 
         @Test
-        fun `should return cached data on subsequent accesses`() =
+        fun `should load past tournament data from repository on first access`() =
+            runTest {
+                // Given
+                coEvery { tournamentRepository.getPastTournamentCandidates() } returns mockTournaments
+
+                val cache = config.tournamentCache(tournamentRepository)
+
+                // When
+                val result = cache.get(TournamentCacheKey.PAST_TOURNAMENTS_CANDIDATES).get()
+
+                // Then
+                assertThat(result).isEqualTo(mockTournaments)
+                coVerify(exactly = 1) { tournamentRepository.getPastTournamentCandidates() }
+            }
+
+        @Test
+        fun `should return cached active tournament data on subsequent accesses`() =
             runTest {
                 // Given
                 coEvery { tournamentRepository.getActiveTournamentCandidates() } returns mockTournaments
@@ -147,7 +163,27 @@ class TournamentCacheConfigTest {
             }
 
         @Test
-        fun `should handle empty list from repository`() =
+        fun `should return cached past tournament data on subsequent accesses`() =
+            runTest {
+                // Given
+                coEvery { tournamentRepository.getPastTournamentCandidates() } returns mockTournaments
+
+                val cache = config.tournamentCache(tournamentRepository)
+
+                // When
+                val result1 = cache.get(TournamentCacheKey.PAST_TOURNAMENTS_CANDIDATES).get()
+                val result2 = cache.get(TournamentCacheKey.PAST_TOURNAMENTS_CANDIDATES).get()
+                val result3 = cache.get(TournamentCacheKey.PAST_TOURNAMENTS_CANDIDATES).get()
+
+                // Then
+                assertThat(result1).isEqualTo(mockTournaments)
+                assertThat(result2).isEqualTo(mockTournaments)
+                assertThat(result3).isEqualTo(mockTournaments)
+                coVerify(exactly = 1) { tournamentRepository.getPastTournamentCandidates() }
+            }
+
+        @Test
+        fun `should handle empty list from repository for active tournaments`() =
             runTest {
                 // Given
                 coEvery { tournamentRepository.getActiveTournamentCandidates() } returns emptyList()
@@ -160,6 +196,46 @@ class TournamentCacheConfigTest {
                 // Then
                 assertThat(result).isEmpty()
                 coVerify(exactly = 1) { tournamentRepository.getActiveTournamentCandidates() }
+            }
+
+        @Test
+        fun `should handle empty list from repository for past tournaments`() =
+            runTest {
+                // Given
+                coEvery { tournamentRepository.getPastTournamentCandidates() } returns emptyList()
+
+                val cache = config.tournamentCache(tournamentRepository)
+
+                // When
+                val result = cache.get(TournamentCacheKey.PAST_TOURNAMENTS_CANDIDATES).get()
+
+                // Then
+                assertThat(result).isEmpty()
+                coVerify(exactly = 1) { tournamentRepository.getPastTournamentCandidates() }
+            }
+
+        @Test
+        fun `should cache active and past tournaments independently`() =
+            runTest {
+                // Given
+                val activeTournaments = mockTournaments
+                val pastTournaments = mockTournaments.map { it.copy(id = it.id + 100) }
+
+                coEvery { tournamentRepository.getActiveTournamentCandidates() } returns activeTournaments
+                coEvery { tournamentRepository.getPastTournamentCandidates() } returns pastTournaments
+
+                val cache = config.tournamentCache(tournamentRepository)
+
+                // When
+                val activeResult = cache.get(TournamentCacheKey.ACTIVE_TOURNAMENTS_CANDIDATES).get()
+                val pastResult = cache.get(TournamentCacheKey.PAST_TOURNAMENTS_CANDIDATES).get()
+
+                // Then
+                assertThat(activeResult).isEqualTo(activeTournaments)
+                assertThat(pastResult).isEqualTo(pastTournaments)
+                assertThat(activeResult).isNotEqualTo(pastResult)
+                coVerify(exactly = 1) { tournamentRepository.getActiveTournamentCandidates() }
+                coVerify(exactly = 1) { tournamentRepository.getPastTournamentCandidates() }
             }
     }
 
@@ -270,10 +346,11 @@ class TournamentCacheConfigTest {
     @DisplayName("Cache Warmer")
     inner class CacheWarmerTests {
         @Test
-        fun `should warm cache on startup`() =
+        fun `should warm both active and past tournament caches on startup`() =
             runTest {
                 // Given
                 coEvery { tournamentRepository.getActiveTournamentCandidates() } returns mockTournaments
+                coEvery { tournamentRepository.getPastTournamentCandidates() } returns mockTournaments
 
                 val cache = config.tournamentCache(tournamentRepository)
                 val warmer = TournamentCacheConfig.CacheWarmer(cache)
@@ -284,6 +361,29 @@ class TournamentCacheConfigTest {
 
                 // Then
                 coVerify(atLeast = 1) { tournamentRepository.getActiveTournamentCandidates() }
+                coVerify(atLeast = 1) { tournamentRepository.getPastTournamentCandidates() }
+            }
+
+        @Test
+        fun `should trigger cache loading for all cache keys`() =
+            runTest {
+                // Given
+                coEvery { tournamentRepository.getActiveTournamentCandidates() } returns mockTournaments
+                coEvery { tournamentRepository.getPastTournamentCandidates() } returns mockTournaments
+
+                val cache = config.tournamentCache(tournamentRepository)
+                val warmer = TournamentCacheConfig.CacheWarmer(cache)
+
+                // When
+                warmer.warmCache()
+                delay(100)
+
+                // Then - Both cache keys should be initialized
+                val activeResult = cache.synchronous().getIfPresent(TournamentCacheKey.ACTIVE_TOURNAMENTS_CANDIDATES)
+                val pastResult = cache.synchronous().getIfPresent(TournamentCacheKey.PAST_TOURNAMENTS_CANDIDATES)
+
+                assertThat(activeResult).isNotNull
+                assertThat(pastResult).isNotNull
             }
     }
 }

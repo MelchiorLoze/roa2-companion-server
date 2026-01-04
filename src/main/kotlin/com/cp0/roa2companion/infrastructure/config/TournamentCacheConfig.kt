@@ -53,12 +53,19 @@ class TournamentCacheConfig(
             .buildAsync { key, _ ->
                 logger.info("Loading/refreshing tournament cache for key: {}", key)
 
-                // Use CoroutineScope to properly handle suspend functions
+                // Use CoroutineScope to properly handle suspend functions in parallel
                 CoroutineScope(Dispatchers.IO).future {
                     try {
-                        val tournaments = tournamentRepository.getActiveTournamentCandidates()
-                        logger.info("Successfully loaded {} tournaments into cache", tournaments.size)
-                        tournaments
+                        when (key) {
+                            TournamentCacheKey.ACTIVE_TOURNAMENTS_CANDIDATES ->
+                                tournamentRepository.getActiveTournamentCandidates()
+                            TournamentCacheKey.PAST_TOURNAMENTS_CANDIDATES ->
+                                tournamentRepository.getPastTournamentCandidates()
+                            else ->
+                                throw IllegalArgumentException("Unknown cache key: $key")
+                        }.also {
+                            logger.info("Successfully loaded {} tournaments for key: {}", it.size, key)
+                        }
                     } catch (e: Exception) {
                         logger.error("Failed to load tournaments into cache", e)
                         throw e
@@ -81,8 +88,9 @@ class TournamentCacheConfig(
         @PostConstruct
         fun warmCache() {
             logger.info("Warming tournament cache on startup...")
-            // Trigger initial load (non-blocking)
+            // Trigger initial load for each cache in parallel (non-blocking)
             tournamentCache.get(TournamentCacheKey.ACTIVE_TOURNAMENTS_CANDIDATES)
+            tournamentCache.get(TournamentCacheKey.PAST_TOURNAMENTS_CANDIDATES)
             logger.info("Tournament cache warming initiated")
         }
     }
