@@ -37,16 +37,18 @@ class StartGgClient(
     }
 
     /**
-     * ```
-     *       afterDate
-     * ──────────|───────────────────────>
-     * [T1][T2][T3][T4][T5][T6]
-     *           |  ^   ^   ^
-     *           keep only tournaments starting after this point
+     * Returns tournaments starting after the specified date.
+     *
+     * ```txt
+     *        afterDate
+     * ───────────|──────────────────────>
+     *  [T1][T2][T3][T4][T5][T6]
+     *            |  ^   ^   ^
+     *            keep only tournaments starting after this point
      * ```
      */
     suspend fun getTournamentsStartingAfter(
-        afterDate: Instant?,
+        afterDate: Instant,
         perPage: Int,
         page: Int,
     ): StartGgResponse {
@@ -54,16 +56,18 @@ class StartGgClient(
     }
 
     /**
-     * ```
-     *       beforeDate
-     * ──────────|───────────────────────>
-     * [T1][T2][T3][T4][T5][T6]
-     *  ^   ^    |
-     *           keep only tournaments ending before this point
+     * Returns tournaments ending before the specified date.
+     *
+     * ```txt
+     *        beforeDate
+     * ───────────|──────────────────────>
+     *  [T1][T2][T3][T4][T5][T6]
+     *   ^   ^    |
+     *            keep only tournaments ending before this point
      * ```
      */
     suspend fun getTournamentsEndingBefore(
-        beforeDate: Instant?,
+        beforeDate: Instant,
         perPage: Int,
         page: Int,
     ): StartGgResponse {
@@ -71,7 +75,9 @@ class StartGgClient(
     }
 
     /**
-     * ```
+     * Returns tournaments starting after `afterDate` and ending before `beforeDate`.
+     *
+     * ```txt
      *       afterDate       beforeDate
      * ──────────|───────────────|──────────>
      * [T1][T2][T3][T4][T5][T6][T7][T8]
@@ -109,7 +115,7 @@ class StartGgClient(
 
         val query =
             """
-            query ROA2Tournaments {
+            query ROA2TournamentsInRange {
                 tournaments(
                     query: {
                         perPage: $perPage
