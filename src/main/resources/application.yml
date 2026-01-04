@@ -31,6 +31,7 @@ logging:
     com.cp0.roa2companion: INFO
     org.springframework.cache: WARN
     root: INFO
+    com.github.benmanes.caffeine.cache: ERROR
 
 ---
 # DEV Profile

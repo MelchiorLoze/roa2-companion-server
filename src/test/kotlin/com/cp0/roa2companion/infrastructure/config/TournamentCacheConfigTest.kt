@@ -16,6 +16,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import org.assertj.core.api.Assertions.assertThat
+import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
@@ -303,7 +304,7 @@ class TournamentCacheConfigTest {
     @DisplayName("Error Handling")
     inner class ErrorHandling {
         @Test
-        fun `should return empty list when repository throws exception`() =
+        fun `should propagate repository exceptions on initial load`() =
             runTest {
                 // Given
                 coEvery { tournamentRepository.getActiveTournamentCandidates() } throws
@@ -311,11 +312,73 @@ class TournamentCacheConfigTest {
 
                 val cache = config.tournamentCache(tournamentRepository)
 
-                // When
-                val result = cache.get(TournamentCacheKey.ACTIVE_TOURNAMENTS_CANDIDATES).get()
+                // Then
+                assertThatThrownBy {
+                    cache.get(TournamentCacheKey.ACTIVE_TOURNAMENTS_CANDIDATES).get()
+                }.hasCauseInstanceOf(RuntimeException::class.java)
+                    .hasStackTraceContaining("API Error")
+            }
 
-                // Then - cache returns empty list on error for resilience
-                assertThat(result).isEmpty()
+        @Test
+        fun `should serve stale data when refresh fails`() =
+            runBlocking {
+                // Given
+                val initialData = mockTournaments
+                coEvery { tournamentRepository.getActiveTournamentCandidates() } returns initialData
+
+                val cache = config.tournamentCache(tournamentRepository)
+
+                // When - Initial load succeeds
+                val initialResult = cache.get(TournamentCacheKey.ACTIVE_TOURNAMENTS_CANDIDATES).get()
+                assertThat(initialResult).isEqualTo(initialData)
+
+                // Given - Subsequent refresh fails
+                coEvery { tournamentRepository.getActiveTournamentCandidates() } throws
+                    RuntimeException("Refresh API Error")
+
+                // Wait for refresh to be triggered
+                delay(2500)
+                cache.get(TournamentCacheKey.ACTIVE_TOURNAMENTS_CANDIDATES).get()
+                delay(100)
+
+                // Then - Should still serve stale data
+                val staleResult = cache.get(TournamentCacheKey.ACTIVE_TOURNAMENTS_CANDIDATES).get()
+                assertThat(staleResult).isEqualTo(initialData)
+            }
+
+        @Test
+        fun `should eventually refresh with new data after failed refresh`() =
+            runBlocking {
+                // Given
+                val initialData = mockTournaments
+                val updatedData = mockTournaments.map { it.copy(name = "Updated Tournament") }
+
+                coEvery { tournamentRepository.getActiveTournamentCandidates() } returns initialData
+
+                val cache = config.tournamentCache(tournamentRepository)
+
+                // When - Initial load succeeds
+                cache.get(TournamentCacheKey.ACTIVE_TOURNAMENTS_CANDIDATES).get()
+
+                // Given - First refresh fails
+                coEvery { tournamentRepository.getActiveTournamentCandidates() } throws
+                    RuntimeException("Temporary API Error")
+
+                delay(2500)
+                cache.get(TournamentCacheKey.ACTIVE_TOURNAMENTS_CANDIDATES).get()
+                delay(100)
+
+                // Given - Second refresh succeeds
+                coEvery { tournamentRepository.getActiveTournamentCandidates() } returns updatedData
+
+                delay(2500)
+                cache.get(TournamentCacheKey.ACTIVE_TOURNAMENTS_CANDIDATES).get()
+                delay(100)
+
+                // Then - Should serve updated data
+                val finalResult = cache.get(TournamentCacheKey.ACTIVE_TOURNAMENTS_CANDIDATES).get()
+                assertThat(finalResult).isEqualTo(updatedData)
+                assertThat(finalResult[0].name).isEqualTo("Updated Tournament")
             }
     }
 
@@ -375,7 +438,9 @@ class TournamentCacheConfigTest {
 
                 // When
                 warmer.warmCache()
-                delay(100)
+                // Wait for both futures to complete
+                cache.get(TournamentCacheKey.ACTIVE_TOURNAMENTS_CANDIDATES).get()
+                cache.get(TournamentCacheKey.PAST_TOURNAMENTS_CANDIDATES).get()
 
                 // Then - Both cache keys should be initialized
                 val activeResult = cache.synchronous().getIfPresent(TournamentCacheKey.ACTIVE_TOURNAMENTS_CANDIDATES)
@@ -383,6 +448,86 @@ class TournamentCacheConfigTest {
 
                 assertThat(activeResult).isNotNull
                 assertThat(pastResult).isNotNull
+            }
+
+        @Test
+        fun `should insert empty list placeholder when initial warming fails for active tournaments`() =
+            runTest {
+                // Given
+                coEvery { tournamentRepository.getActiveTournamentCandidates() } throws
+                    RuntimeException("API Error")
+                coEvery { tournamentRepository.getPastTournamentCandidates() } returns mockTournaments
+
+                val cache = config.tournamentCache(tournamentRepository)
+                val warmer = TournamentCacheConfig.CacheWarmer(cache)
+
+                // When
+                warmer.warmCache()
+                // Wait for both futures to complete (including exception handling)
+                runCatching { cache.get(TournamentCacheKey.ACTIVE_TOURNAMENTS_CANDIDATES).get() }
+                cache.get(TournamentCacheKey.PAST_TOURNAMENTS_CANDIDATES).get()
+
+                // Then
+                val activeResult = cache.synchronous().getIfPresent(TournamentCacheKey.ACTIVE_TOURNAMENTS_CANDIDATES)
+                val pastResult = cache.synchronous().getIfPresent(TournamentCacheKey.PAST_TOURNAMENTS_CANDIDATES)
+
+                assertThat(activeResult).isNotNull
+                assertThat(activeResult).isEmpty()
+                assertThat(pastResult).isEqualTo(mockTournaments)
+            }
+
+        @Test
+        fun `should insert empty list placeholder when initial warming fails for past tournaments`() =
+            runTest {
+                // Given
+                coEvery { tournamentRepository.getActiveTournamentCandidates() } returns mockTournaments
+                coEvery { tournamentRepository.getPastTournamentCandidates() } throws
+                    RuntimeException("API Error")
+
+                val cache = config.tournamentCache(tournamentRepository)
+                val warmer = TournamentCacheConfig.CacheWarmer(cache)
+
+                // When
+                warmer.warmCache()
+                // Wait for both futures to complete (including exception handling)
+                cache.get(TournamentCacheKey.ACTIVE_TOURNAMENTS_CANDIDATES).get()
+                runCatching { cache.get(TournamentCacheKey.PAST_TOURNAMENTS_CANDIDATES).get() }
+
+                // Then
+                val activeResult = cache.synchronous().getIfPresent(TournamentCacheKey.ACTIVE_TOURNAMENTS_CANDIDATES)
+                val pastResult = cache.synchronous().getIfPresent(TournamentCacheKey.PAST_TOURNAMENTS_CANDIDATES)
+
+                assertThat(activeResult).isEqualTo(mockTournaments)
+                assertThat(pastResult).isNotNull
+                assertThat(pastResult).isEmpty()
+            }
+
+        @Test
+        fun `should insert empty list placeholders when all initial warming operations fail`() =
+            runTest {
+                // Given
+                coEvery { tournamentRepository.getActiveTournamentCandidates() } throws
+                    RuntimeException("API Error")
+                coEvery { tournamentRepository.getPastTournamentCandidates() } throws
+                    RuntimeException("API Error")
+
+                val cache = config.tournamentCache(tournamentRepository)
+                val warmer = TournamentCacheConfig.CacheWarmer(cache)
+
+                // When
+                warmer.warmCache()
+                // Wait for both futures to complete (including exception handling)
+                runCatching { cache.get(TournamentCacheKey.ACTIVE_TOURNAMENTS_CANDIDATES).get() }
+                runCatching { cache.get(TournamentCacheKey.PAST_TOURNAMENTS_CANDIDATES).get() }
+
+                // Then
+                val activeResult = cache.synchronous().getIfPresent(TournamentCacheKey.ACTIVE_TOURNAMENTS_CANDIDATES)
+                val pastResult = cache.synchronous().getIfPresent(TournamentCacheKey.PAST_TOURNAMENTS_CANDIDATES)
+
+                assertThat(activeResult).isNotNull
+                assertThat(activeResult).isEmpty()
+                assertThat(pastResult).isNotNull
+                assertThat(pastResult).isEmpty()
             }
     }
 }
