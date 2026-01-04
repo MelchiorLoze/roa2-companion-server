@@ -46,29 +46,24 @@ class TournamentCacheConfig(
         return Caffeine.newBuilder()
             .refreshAfterWrite(cacheConfig.ttl)
             .maximumSize(cacheConfig.maxSize)
-            .apply {
-                if (cacheConfig.recordStats) recordStats()
-            }
+            .apply { if (cacheConfig.recordStats) recordStats() }
             .executor(executor)
             .buildAsync { key, _ ->
                 logger.info("Loading/refreshing tournament cache for key: {}", key)
 
                 // Use CoroutineScope to properly handle suspend functions in parallel
                 CoroutineScope(Dispatchers.IO).future {
-                    try {
-                        when (key) {
-                            TournamentCacheKey.ACTIVE_TOURNAMENTS_CANDIDATES ->
-                                tournamentRepository.getActiveTournamentCandidates()
-                            TournamentCacheKey.PAST_TOURNAMENTS_CANDIDATES ->
-                                tournamentRepository.getPastTournamentCandidates()
-                            else ->
-                                throw IllegalArgumentException("Unknown cache key: $key")
-                        }.also {
-                            logger.info("Successfully loaded {} tournaments for key: {}", it.size, key)
-                        }
-                    } catch (e: Exception) {
-                        logger.error("Failed to load tournaments into cache", e)
-                        throw e
+                    when (key) {
+                        TournamentCacheKey.ACTIVE_TOURNAMENTS_CANDIDATES ->
+                            tournamentRepository.getActiveTournamentCandidates()
+                        TournamentCacheKey.PAST_TOURNAMENTS_CANDIDATES ->
+                            tournamentRepository.getPastTournamentCandidates()
+                    }
+                }.whenComplete { result, error ->
+                    if (error == null) {
+                        logger.info("Successfully loaded {} tournaments into cache for key: {}", result.size, key)
+                    } else {
+                        logger.error("Failed to load tournaments into cache for key: {}", key)
                     }
                 }
             }
@@ -89,9 +84,14 @@ class TournamentCacheConfig(
         fun warmCache() {
             logger.info("Warming tournament cache on startup...")
             // Trigger initial load for each cache in parallel (non-blocking)
-            tournamentCache.get(TournamentCacheKey.ACTIVE_TOURNAMENTS_CANDIDATES)
-            tournamentCache.get(TournamentCacheKey.PAST_TOURNAMENTS_CANDIDATES)
-            logger.info("Tournament cache warming initiated")
+            TournamentCacheKey.values().forEach { key ->
+                tournamentCache.get(key).whenComplete { _, error ->
+                    if (error != null) {
+                        logger.error("Initial cache warming failed for key: {}, inserting empty list placeholder", key)
+                        tournamentCache.synchronous().put(key, emptyList<Tournament>())
+                    }
+                }
+            }
         }
     }
 }

@@ -104,12 +104,12 @@ class StartGgClient(
         logger.info(
             buildString {
                 append("Fetching tournaments")
-                if (afterDate != null) append(" that start after: $afterDate")
+                if (afterDate != null) append(" starting after $afterDate")
                 if (beforeDate != null) {
                     if (afterDate != null) append(" and")
-                    append(" that end before: $beforeDate")
+                    append(" ending before $beforeDate")
                 }
-                append(", page $page ($perPage per page)")
+                append(" (page $page, $perPage per page)")
             },
         )
 
