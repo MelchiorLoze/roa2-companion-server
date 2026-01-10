@@ -3,6 +3,11 @@ name: Test Image
 on:
   push:
     branches: [main]
+    paths:
+      - "Dockerfile"
+      - "pom.xml"
+      - "src/**"
+      - ".github/workflows/test-image.yml"
   pull_request:
     branches: [main]
   workflow_dispatch:
