@@ -1,13 +1,18 @@
 package com.cp0.roa2companion.infrastructure.config
 
+import io.netty.channel.ChannelOption
 import org.slf4j.LoggerFactory
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
+import org.springframework.http.client.reactive.ReactorClientHttpConnector
 import org.springframework.web.reactive.function.client.ClientResponse
 import org.springframework.web.reactive.function.client.ExchangeFilterFunction
 import org.springframework.web.reactive.function.client.WebClient
 import org.springframework.web.reactive.function.client.bodyToMono
 import reactor.core.publisher.Mono
+import reactor.netty.http.client.HttpClient
+import reactor.netty.resources.ConnectionProvider
+import java.time.Duration
 
 /**
  * Configuration for WebClient used for external API calls
@@ -18,7 +23,25 @@ class WebClientConfig {
 
     @Bean
     fun webClient(): WebClient {
+        // Configure connection pool
+        val connectionProvider =
+            ConnectionProvider.builder("custom-pool")
+                .maxConnections(10)
+                .maxIdleTime(Duration.ofSeconds(20))
+                .maxLifeTime(Duration.ofSeconds(60))
+                .pendingAcquireTimeout(Duration.ofSeconds(60))
+                .evictInBackground(Duration.ofSeconds(120))
+                .build()
+
+        // Configure HTTP client with timeouts and connection pool
+        val httpClient =
+            HttpClient.create(connectionProvider)
+                .option(ChannelOption.CONNECT_TIMEOUT_MILLIS, 10000)
+                .responseTimeout(Duration.ofSeconds(30))
+                .compress(true)
+
         return WebClient.builder()
+            .clientConnector(ReactorClientHttpConnector(httpClient))
             .codecs { configurer ->
                 configurer.defaultCodecs().maxInMemorySize(1024 * 1024) // 1MB
             }

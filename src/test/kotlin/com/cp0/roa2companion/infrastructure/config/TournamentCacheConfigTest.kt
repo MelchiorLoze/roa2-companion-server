@@ -452,7 +452,7 @@ class TournamentCacheConfigTest {
 
         @Test
         fun `should insert empty list placeholder when initial warming fails for active tournaments`() =
-            runTest {
+            runBlocking {
                 // Given
                 coEvery { tournamentRepository.getActiveTournamentCandidates() } throws
                     RuntimeException("API Error")
@@ -466,6 +466,8 @@ class TournamentCacheConfigTest {
                 // Wait for both futures to complete (including exception handling)
                 runCatching { cache.get(TournamentCacheKey.ACTIVE_TOURNAMENTS_CANDIDATES).get() }
                 cache.get(TournamentCacheKey.PAST_TOURNAMENTS_CANDIDATES).get()
+                // Give time for whenComplete callback to execute and insert empty list
+                delay(100)
 
                 // Then
                 val activeResult = cache.synchronous().getIfPresent(TournamentCacheKey.ACTIVE_TOURNAMENTS_CANDIDATES)
@@ -478,7 +480,7 @@ class TournamentCacheConfigTest {
 
         @Test
         fun `should insert empty list placeholder when initial warming fails for past tournaments`() =
-            runTest {
+            runBlocking {
                 // Given
                 coEvery { tournamentRepository.getActiveTournamentCandidates() } returns mockTournaments
                 coEvery { tournamentRepository.getPastTournamentCandidates() } throws
@@ -492,6 +494,8 @@ class TournamentCacheConfigTest {
                 // Wait for both futures to complete (including exception handling)
                 cache.get(TournamentCacheKey.ACTIVE_TOURNAMENTS_CANDIDATES).get()
                 runCatching { cache.get(TournamentCacheKey.PAST_TOURNAMENTS_CANDIDATES).get() }
+                // Give time for whenComplete callback to execute and insert empty list
+                delay(100)
 
                 // Then
                 val activeResult = cache.synchronous().getIfPresent(TournamentCacheKey.ACTIVE_TOURNAMENTS_CANDIDATES)
@@ -504,7 +508,7 @@ class TournamentCacheConfigTest {
 
         @Test
         fun `should insert empty list placeholders when all initial warming operations fail`() =
-            runTest {
+            runBlocking {
                 // Given
                 coEvery { tournamentRepository.getActiveTournamentCandidates() } throws
                     RuntimeException("API Error")
@@ -519,6 +523,8 @@ class TournamentCacheConfigTest {
                 // Wait for both futures to complete (including exception handling)
                 runCatching { cache.get(TournamentCacheKey.ACTIVE_TOURNAMENTS_CANDIDATES).get() }
                 runCatching { cache.get(TournamentCacheKey.PAST_TOURNAMENTS_CANDIDATES).get() }
+                // Give time for whenComplete callbacks to execute and insert empty lists
+                delay(100)
 
                 // Then
                 val activeResult = cache.synchronous().getIfPresent(TournamentCacheKey.ACTIVE_TOURNAMENTS_CANDIDATES)
