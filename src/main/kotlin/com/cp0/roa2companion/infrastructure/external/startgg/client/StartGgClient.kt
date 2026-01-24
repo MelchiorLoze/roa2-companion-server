@@ -120,7 +120,7 @@ class StartGgClient(
                     query: {
                         perPage: $perPage
                         page: $page
-                        sortBy: "startAt asc"
+                        sortBy: "startAt ${if (afterDate != null) "asc" else "desc"}"
                         filter: {
                             videogameIds: [$START_GG_GAME_ID]
                             publiclySearchable: true
